@@ -426,34 +426,45 @@ final class AttachmentSync {
 
                 @Override
                 public void onEndClientTick() {
-                    net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
-                    net.minecraft.client.multiplayer.ClientLevel level =
-                            minecraft.getConnection() != null ? minecraft.level : null;
-                    Player player = level != null ? minecraft.player : null;
-                    boolean levelChanged = syncedLevel != level;
-                    boolean playerChanged = syncedPlayer != player;
-                    if (!levelChanged && !playerChanged) {
-                        return;
-                    }
-                    syncedLevel = level;
-                    syncedPlayer = player;
-                    if (levelChanged) {
-                        clearAllClientState();
-                    }
-                    if (level == null) {
-                        return;
-                    }
-                    boolean hasLevel = !LEVEL_HANDLERS.isEmpty() || !VALUES_BY_KIND.get(AttachmentKind.LEVEL).isEmpty();
-                    boolean hasPlayer = !VALUES_BY_KIND.get(AttachmentKind.PLAYER).isEmpty();
-                    if ((levelChanged && (hasLevel || hasPlayer)) || (playerChanged && hasPlayer)) {
-                        RosettaNetwork.sendToServer(new SyncRequestPacket(level.dimension(), levelChanged));
-                    }
+                    observeConnection();
                 }
             });
         }
 
+        private static void observeConnection() {
+            net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
+            net.minecraft.client.multiplayer.ClientLevel level =
+                    minecraft.getConnection() != null ? minecraft.level : null;
+            Player player = level != null ? minecraft.player : null;
+            boolean levelChanged = syncedLevel != level;
+            boolean playerChanged = syncedPlayer != player;
+            if (!levelChanged && !playerChanged) {
+                return;
+            }
+            syncedLevel = level;
+            syncedPlayer = player;
+            if (levelChanged) {
+                clearAllClientState();
+            }
+            if (level == null) {
+                return;
+            }
+            boolean hasLevel = !LEVEL_HANDLERS.isEmpty() || !VALUES_BY_KIND.get(AttachmentKind.LEVEL).isEmpty();
+            boolean hasPlayer = !VALUES_BY_KIND.get(AttachmentKind.PLAYER).isEmpty();
+            if ((levelChanged && (hasLevel || hasPlayer)) || (playerChanged && hasPlayer)) {
+                RosettaNetwork.sendToServer(new SyncRequestPacket(level.dimension(), levelChanged));
+            }
+        }
+
         private static void applyValue(ValueRegistration<?, ?> registration, ValuePacket packet) {
-            net.minecraft.client.Minecraft.getInstance().execute(() -> registration.applyClient(packet));
+            net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                observeConnection();
+                Player player = net.minecraft.client.Minecraft.getInstance().player;
+                Level level = player == null ? null : entityLevel(player);
+                if (level != null && level.dimension().equals(packet.dimension())) {
+                    registration.applyClient(packet);
+                }
+            });
         }
     }
 }
