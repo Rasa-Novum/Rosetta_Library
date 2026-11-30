@@ -59,4 +59,13 @@ public final class WorldCompat {
         return level.getMaxBuildHeight();
         //?}
     }
+
+    public static net.minecraft.world.level.chunk.LevelChunk getFullChunk(net.minecraft.world.level.Level level, int chunkX, int chunkZ) {
+        //? if >=1.21 {
+        var chunk = level.getChunkSource().getChunk(chunkX, chunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+        //?} else {
+        /*var chunk = level.getChunkSource().getChunk(chunkX, chunkZ, net.minecraft.world.level.chunk.ChunkStatus.FULL, false);
+        *///?}
+        return chunk instanceof net.minecraft.world.level.chunk.LevelChunk levelChunk ? levelChunk : null;
+    }
 }

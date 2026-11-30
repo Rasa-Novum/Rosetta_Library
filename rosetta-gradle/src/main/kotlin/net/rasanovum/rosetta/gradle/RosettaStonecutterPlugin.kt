@@ -195,6 +195,7 @@ private fun StonecutterBuildExtension.legacy1182() {
 
 /** Pure package moves, deliberately separate from mod-specific integration packages. */
 private fun StonecutterBuildExtension.vanillaPackages() {
+    rename("1.21", "net.minecraft.world.level.chunk.ChunkStatus", "net.minecraft.world.level.chunk.status.ChunkStatus")
     rename("26.1", "net.minecraft.client.renderer.RenderType", "net.minecraft.client.renderer.rendertype.RenderType")
     rename("26.1", "import net.minecraft.Util;", "import net.minecraft.util.Util;")
 }

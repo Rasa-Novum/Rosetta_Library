@@ -22,7 +22,7 @@ The default profile is `common`:
 - `rendering`: Blaze3D/RenderPearl package migrations.
 - `renderingMethods`: 26.2 rendering aliases.
 - `clientAnnotations`: loader-specific client annotations.
-- `vanillaPackages`: vanilla RenderType and Util package moves for 26.1.
+- `vanillaPackages`: vanilla `ChunkStatus` (1.21) and `RenderType` / `Util` (26.1) package moves.
 - `guiMethods`: opt-in GUI render/extract overrides and superclass/background calls. This is a source-convention profile for GuiGraphics methods, not a general Java method rewriter. Native input signature changes belong in typed GUI adapters.
 
 ## Widget selection and consumer adapters

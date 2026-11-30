@@ -72,6 +72,14 @@ public final class ClientCompat {
         //?}
     }
 
+    public static boolean showDebugScreen(Minecraft minecraft) {
+        //? if <1.21 {
+        /*return minecraft.options.renderDebug;
+        *///?} else {
+        return minecraft.getDebugOverlay().showDebugScreen();
+        //?}
+    }
+
     public static ResourceLocation getPlayerSkin(Minecraft minecraft, Player player) {
         //? if <1.19 {
         /*return player instanceof AbstractClientPlayer clientPlayer

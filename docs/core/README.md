@@ -63,7 +63,7 @@ NBT, worlds, biomes, attributes, entities, GUI rendering, gamerules, and platfor
 
 `ClientHooks.onDisconnect` callbacks run on the Minecraft client thread, even when a loader reports the disconnect from a networking thread. `onClientStopping` runs synchronously on the render thread before graphics teardown; do not defer GPU cleanup from that callback. Callbacks that release resources should tolerate a disconnect followed by shutdown.
 
-`ClientCompat.screen`, `setScreen`, `mainCamera`, and `isHudHidden` hide the 26.2 client GUI and camera API changes. These helpers do not schedule calls: screen changes still belong on the client thread.
+`ClientCompat.screen`, `setScreen`, `mainCamera`, `isHudHidden`, and `showDebugScreen` hide client GUI, camera, and debug-overlay API changes. These helpers do not schedule calls: screen changes still belong on the client thread.
 
 `GeometryBuffers` provides `getBuffer`, `endBatch`, `endFrame`, and `close` for immediate world overlays across all supported versions. Keep an adapter in the consumer, flush each completed render type, call `endFrame` after the overlay pass, and call `close` on disconnect and shutdown. Operations require the render thread. Storage is allocated lazily and can be recreated after closing on reconnect. Use Rosetta's client lifecycle hooks for cleanup.
 
@@ -107,8 +107,10 @@ screen contents. `renderTooltip` retains its immediate legacy behavior.
   caller-owned resource to close.
 - `BiomeCompat` adapts generator settings, biome registries, and protochunk access.
   Synthetic terrain generation and biome-profiling policy belong to the caller.
-- `VertexEmitter.fullBright` emits textured, full-bright vertices with normals.
+- `VertexEmitter.lit`, `fullBright`, and `line` emit lit textured, full-bright textured, and line vertices with explicit normals.
   `TexturedQuadEmitter.emit` emits a textured quad using normalized float RGBA.
+  `TextureCompat.configure` configures texture filtering and per-axis wrap addressing (`repeat` or separate `repeatS` / `repeatT`).
+  `WorldCompat.getFullChunk` fetches a loaded `LevelChunk` without loading or branching on `ChunkStatus` package moves.
   Callers retain buffer ownership, batching, pipelines, and render-state policy.
 
 Creative tabs additionally support `addAfter(anchor, handle)`. Fabric and NeoForge
