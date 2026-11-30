@@ -51,12 +51,13 @@ extensions.configure<PublishingExtension> {
 
             pom.withXml {
                 val dependencies = asNode().appendNode("dependencies")
-                fun dependency(group: String, artifact: String, version: String) {
+                fun dependency(group: String, artifact: String, version: String, optional: Boolean = false) {
                     val node = dependencies.appendNode("dependency")
                     node.appendNode("groupId", group)
                     node.appendNode("artifactId", artifact)
                     node.appendNode("version", version)
                     node.appendNode("scope", "compile")
+                    if (optional) node.appendNode("optional", "true")
                 }
                 if (module != "core") {
                     dependency("net.rasanovum.rosetta", "rosetta-$target", rootProject.property("mod_version").toString())
@@ -65,7 +66,7 @@ extensions.configure<PublishingExtension> {
                     dependency("net.rasanovum.rosetta", "rosetta-networking-$target", rootProject.property("module_version").toString())
                 }
                 if (module == "config") {
-                    dependency("net.rasanovum.rosetta", "rosetta-networking-$target", rootProject.property("module_version").toString())
+                    dependency("net.rasanovum.rosetta", "rosetta-networking-$target", rootProject.property("module_version").toString(), optional = true)
                     dependency("net.rasanovum.rosetta", "midnightlib-$target", project.version.toString())
                 }
                 if (module == "resources-sync") {

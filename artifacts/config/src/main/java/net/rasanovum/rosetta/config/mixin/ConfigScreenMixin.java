@@ -1,9 +1,7 @@
 package net.rasanovum.rosetta.config.mixin;
 
-import eu.midnightdust.lib.config.MidnightConfig;
 import eu.midnightdust.lib.config.MidnightConfigScreen;
 import net.rasanovum.rosetta.config.ConfigSync;
-import net.rasanovum.rosetta.network.RosettaNetwork;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -12,11 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ConfigScreenMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void rosettaConfig$request(CallbackInfo ci) {
-        String id = ((MidnightConfigScreen) (Object) this).modid;
-        MidnightConfig config = MidnightConfig.configInstances.get(id);
-        if (config != null && !ConfigSync.fields(config.configClass).isEmpty() && ConfigSync.ClientSync.playing()) {
-            RosettaNetwork.sendToServer(new ConfigSync.Edit(id, ""));
-        }
+        ConfigSync.ClientSync.request(((MidnightConfigScreen) (Object) this).modid);
     }
 
     @Inject(method = "updateList", at = @At("HEAD"))

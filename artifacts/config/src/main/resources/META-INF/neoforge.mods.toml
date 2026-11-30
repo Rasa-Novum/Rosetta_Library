@@ -39,7 +39,7 @@ config="rosetta-config.mixins.json"
 
 [[dependencies.rosetta_config]]
 modId="rosetta_networking"
-type="required"
+type="optional"
 versionRange="[${rosetta_version},)"
 ordering="AFTER"
 side="BOTH"

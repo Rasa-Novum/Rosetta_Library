@@ -9,9 +9,15 @@ val dependenciesByModule = mapOf(
 val legacyFabric = project.name.endsWith("-fabric") && !project.name.startsWith("26.")
 dependenciesByModule.getValue(module).forEach { dependency ->
     val path = if (dependency == "core") ":${project.name}" else ":$dependency:${project.name}"
-    dependencies.add("implementation", if (legacyFabric) {
+    val targetDependency = if (legacyFabric) {
         dependencies.project(mapOf("path" to path, "configuration" to "namedElements"))
     } else {
         dependencies.project(mapOf("path" to path))
-    })
+    }
+    if (module == "config" && dependency == "networking") {
+        dependencies.add("compileOnly", targetDependency)
+        dependencies.add("testImplementation", targetDependency)
+    } else {
+        dependencies.add("implementation", targetDependency)
+    }
 }

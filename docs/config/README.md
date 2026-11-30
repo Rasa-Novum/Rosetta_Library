@@ -6,9 +6,9 @@ Server-synchronized settings for MidnightLib. Handles sync between server and cl
 net.rasanovum.rosetta:rosetta-config-<minecraft>-<loader>:0.2.1
 ```
 
-Requires core and networking; MidnightLib is bundled by Config on every loader. See [setup](../setup.md).
+Requires core; MidnightLib is bundled by Config on every loader. Networking is optional and is not pulled in transitively. For `@ServerSetting` synchronization, include the matching `rosetta-networking` artifact explicitly on both the client and server. Without it, config entries are loaded, edited, and saved locally, and server synchronization is disabled. See [setup](../setup.md).
 
-Config's Maven POM exposes the matching MidnightLib API through `net.rasanovum.rosetta:midnightlib-<target>:<config-version>`. The API artifact is the same binary nested in Config, including any Rosetta-owned patches. Fabric and NeoForge consumers receive it transitively. Legacy Forge's non-transitive mod remapping requires an explicit `modImplementation` entry for that API coordinate; do not jar-in-jar it again. Consumers do not select a separate MidnightLib version or repository.
+Config's Maven POM exposes the matching MidnightLib API through `net.rasanovum.rosetta:midnightlib-<target>:<config-version>`. The API artifact is the same binary nested in Config, including any Rosetta-owned patches.
 
 Publishing Config to the local Rosetta Maven repository also publishes this API artifact. Modified binaries, licenses, checksums, and refresh instructions live in [gradle/overrides](../../gradle/overrides/README.md).
 
@@ -32,7 +32,7 @@ MidnightConfig.init(MOD_ID, CommonConfig.class);
 Set `permissionLevel` to an integer from 0 to 4. For example, `@ServerSetting(permissionLevel = 4)` requires level 4. A value of 0 allows any player to edit the setting.
 
 ### `requireCheats` (default: false)
-The singleplayer owner can edit without cheats unless `requireCheats = true`. For example, `@ServerSetting(requireCheats = true)` requires level 2 even in singleplayer; `@ServerSetting(permissionLevel = 4, requireCheats = true)` requires level 4.
+The singleplayer owner can edit without cheats unless `requireCheats = true`. For example, `@ServerSetting(requireCheats = true)` requires level 2 even in singleplayer, `@ServerSetting(permissionLevel = 4, requireCheats = true)` requires level 4.
 
 ### `disabledDescription` (default: "")
 To append a message to disabled entries, use `@ServerSetting(disabledDescription = "\n Example string.")`. The message explains why the setting cannot be edited.

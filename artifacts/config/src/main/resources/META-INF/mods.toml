@@ -36,7 +36,7 @@ side="BOTH"
 
 [[dependencies.rosetta_config]]
 modId="rosetta_networking"
-mandatory=true
+mandatory=false
 versionRange="[${rosetta_version},)"
 ordering="AFTER"
 side="BOTH"

@@ -31,7 +31,7 @@ public abstract class ConfigPersistenceMixin {
     @Redirect(method = "loadValuesFromJson", at = @At(value = "INVOKE",
             target = "Ljava/util/Collection;forEach(Ljava/util/function/Consumer;)V"))
     private void rosettaConfig$refreshOwnEntries(Collection<?> entries, Consumer<Object> refresh) {
-        if (ConfigSync.fields(configClass).isEmpty()) {
+        if (!ConfigSync.networkingAvailable() || ConfigSync.fields(configClass).isEmpty()) {
             entries.forEach(refresh);
             return;
         }
@@ -46,7 +46,7 @@ public abstract class ConfigPersistenceMixin {
     @Redirect(method = "writeChanges()V", at = @At(value = "INVOKE",
             target = "Lcom/google/gson/Gson;toJson(Ljava/lang/Object;)Ljava/lang/String;"))
     private String rosettaConfig$localValues(Gson gson, Object config) {
-        if (!Platform.INSTANCE.isClientSide() || ConfigSync.onServerThread() || ConfigSync.fields(configClass).isEmpty()) {
+        if (!ConfigSync.networkingAvailable() || !Platform.INSTANCE.isClientSide() || ConfigSync.onServerThread() || ConfigSync.fields(configClass).isEmpty()) {
             return gson.toJson(config);
         }
         JsonObject values = gson.toJsonTree(config).getAsJsonObject();

@@ -4,14 +4,11 @@ import com.google.gson.*;
 import eu.midnightdust.lib.config.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.rasanovum.rosetta.event.*;
 import net.rasanovum.rosetta.loaders.Platform;
-import net.rasanovum.rosetta.network.*;
 import net.rasanovum.rosetta.util.EntityCompat;
 import net.rasanovum.rosetta.config.mixin.ConfigEntryAccessor;
 //? if >=26.1 {
@@ -57,10 +54,13 @@ public final class ConfigSync {
 
     private ConfigSync() {}
 
+    public static boolean networkingAvailable() {
+        return Platform.INSTANCE.isModLoaded("rosetta_networking");
+    }
+
     static void initialize() {
-        RosettaNetwork.channel("rosetta_config")
-                .serverbound("edit", Edit.class, Edit::new, Edit::handle)
-                .clientbound("sync", Sync.class, Sync::new, Sync::handle);
+        if (!networkingAvailable()) return;
+        ConfigNetworkBridge.initialize();
         ServerHooks.register(new ServerHooks.Callbacks() {
             @Override public void onServerStarting(MinecraftServer active) { server = active; }
             @Override public void onServerStopping(MinecraftServer active) { server = null; }
@@ -172,6 +172,7 @@ public final class ConfigSync {
     }
 
     private static void broadcast(String id) {
+        if (!networkingAvailable()) return;
         MidnightConfig config = MidnightConfig.configInstances.get(id);
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (config == null || players.isEmpty()) return;
@@ -181,6 +182,7 @@ public final class ConfigSync {
     }
 
     public static void sync(String id, ServerPlayer player) {
+        if (!networkingAvailable()) return;
         MidnightConfig config = MidnightConfig.configInstances.get(id);
         if (config == null) return;
         String values = syncValues(id, config);
@@ -192,7 +194,7 @@ public final class ConfigSync {
         for (Field field : fields(config.configClass)) {
             if (canEdit(player, field)) editable.add(field.getName());
         }
-        RosettaNetwork.sendToPlayer(new Sync(id, values, editable), player);
+        ConfigNetworkBridge.sendSync(id, values, editable, player);
     }
 
     private static Map<Field, Object> decode(MidnightConfig config, String json) {
@@ -243,55 +245,31 @@ public final class ConfigSync {
         }
     }
 
-    private static Set<String> readEditable(FriendlyByteBuf buffer) {
-        String[] names = JSON.fromJson(buffer.readUtf(MAX_LENGTH), String[].class);
-        if (names == null) return Set.of();
-        Set<String> editable = new LinkedHashSet<>();
-        for (String name : names) {
-            if (name != null) editable.add(name);
+    static void handleEdit(String modId, String values, ServerPlayer sender) {
+        MidnightConfig config = MidnightConfig.configInstances.get(modId);
+        if (config == null || !EDIT_ACCESS.get(config.configClass).allows(sender)) return;
+        if (values.isEmpty()) {
+            sync(modId, sender);
+            return;
         }
-        return Collections.unmodifiableSet(editable);
-    }
-
-    public record Edit(String modId, String values) implements RosettaPacket {
-        public Edit(FriendlyByteBuf buf) { this(buf.readUtf(64), buf.readUtf(MAX_LENGTH)); }
-        @Override
-        public void write(FriendlyByteBuf buf) { buf.writeUtf(modId, 64); buf.writeUtf(values, MAX_LENGTH); }
-        public static void handle(Edit packet, ServerPlayer sender) {
-            String modId = packet.modId();
-            String values = packet.values();
-            MidnightConfig config = MidnightConfig.configInstances.get(modId);
-            if (config == null || !EDIT_ACCESS.get(config.configClass).allows(sender)) return;
-            if (values.isEmpty()) {
+        try {
+            if (!onServerThread()) throw new IllegalStateException("Config edits require the server thread");
+            Map<Field, Object> decoded = decode(config, values);
+            if (decoded.keySet().stream().anyMatch(field -> !canEdit(sender, field))) {
                 sync(modId, sender);
                 return;
             }
-            try {
-                if (!onServerThread()) throw new IllegalStateException("Config edits require the server thread");
-                Map<Field, Object> decoded = decode(config, values);
-                if (decoded.keySet().stream().anyMatch(field -> !canEdit(sender, field))) {
-                    sync(modId, sender);
-                    return;
-                }
-                if (decoded.isEmpty()) return;
-                decoded.forEach(ConfigSync::validate);
-                JsonObject combined = snapshot(config);
-                decoded.forEach((field, value) -> combined.add(field.getName(), JSON.toJsonTree(value)));
-                if (combined.toString().length() > MAX_LENGTH) throw new IllegalArgumentException("Combined config exceeds sync limit");
-                decoded.forEach(ConfigSync::set);
-                MidnightConfig.write(modId);
-            } catch (RuntimeException error) {
-                EntityCompat.displayClientMessage(sender, Component.literal(modId + " config update rejected: " + error.getMessage()), false);
-                sync(modId, sender);
-            }
+            if (decoded.isEmpty()) return;
+            decoded.forEach(ConfigSync::validate);
+            JsonObject combined = snapshot(config);
+            decoded.forEach((field, value) -> combined.add(field.getName(), JSON.toJsonTree(value)));
+            if (combined.toString().length() > MAX_LENGTH) throw new IllegalArgumentException("Combined config exceeds sync limit");
+            decoded.forEach(ConfigSync::set);
+            MidnightConfig.write(modId);
+        } catch (RuntimeException error) {
+            EntityCompat.displayClientMessage(sender, Component.literal(modId + " config update rejected: " + error.getMessage()), false);
+            sync(modId, sender);
         }
-    }
-
-    public record Sync(String modId, String values, Set<String> editable) implements RosettaPacket {
-        public Sync(FriendlyByteBuf buf) { this(buf.readUtf(64), buf.readUtf(MAX_LENGTH), readEditable(buf)); }
-        @Override
-        public void write(FriendlyByteBuf buf) { buf.writeUtf(modId, 64); buf.writeUtf(values, MAX_LENGTH); buf.writeUtf(JSON.toJson(editable), MAX_LENGTH); }
-        public static void handle(Sync packet, Player player) { ClientSync.receive(packet); }
     }
 
     public static final class ClientSync extends MidnightConfig {
@@ -299,7 +277,7 @@ public final class ConfigSync {
         private static final Map<String, Set<String>> PERMISSIONS = new HashMap<>();
         private static final Map<String, Runnable> CHANGES = new ConcurrentHashMap<>();
 
-        public static boolean playing() { return Minecraft.getInstance().getConnection() != null; }
+        public static boolean playing() { return networkingAvailable() && Minecraft.getInstance().getConnection() != null; }
         public static boolean canEdit(String id, Field field) { return !playing() || PERMISSIONS.getOrDefault(id, Set.of()).contains(field.getName()); }
         public static void onChange(String id, Runnable callback) { CHANGES.put(id, Objects.requireNonNull(callback)); }
         public static void changed(String id) {
@@ -307,16 +285,16 @@ public final class ConfigSync {
             if (callback != null) callback.run();
         }
 
-        public static void receive(Sync packet) {
-            MidnightConfig config = configInstances.get(packet.modId);
+        static void receive(String modId, String json, Set<String> editable) {
+            MidnightConfig config = configInstances.get(modId);
             if (config == null) return;
-            Map<Field, Object> values = decode(config, packet.values);
-            PERMISSIONS.put(packet.modId, packet.editable);
+            Map<Field, Object> values = decode(config, json);
+            PERMISSIONS.put(modId, editable);
             if (!Minecraft.getInstance().hasSingleplayerServer()) {
                 values.forEach((field, value) -> LOCAL_VALUES.putIfAbsent(field, read(field)));
                 values.forEach(ConfigSync::set);
             }
-            entries.values().stream().filter(info -> packet.modId.equals(info.modid) && isServerSetting(info.field))
+            entries.values().stream().filter(info -> modId.equals(info.modid) && isServerSetting(info.field))
                     .forEach(ClientSync::resetEntry);
             //? if >=26.2 {
             /*var currentScreen = Minecraft.getInstance().gui.screen();
@@ -324,10 +302,10 @@ public final class ConfigSync {
             var currentScreen = Minecraft.getInstance().screen;
             //?}
             if (currentScreen instanceof MidnightConfigScreen screen
-                    && packet.modId.equals(screen.modid)) {
+                    && modId.equals(screen.modid)) {
                 screen.updateList();
             }
-            changed(packet.modId);
+            changed(modId);
         }
 
         public static void disconnect() {
@@ -385,6 +363,16 @@ public final class ConfigSync {
             }
         }
 
+        public static void request(String id) {
+            if (!playing()) return;
+            MidnightConfig config = configInstances.get(id);
+            if (config != null && !fields(config.configClass).isEmpty()) sendEdit(id, "");
+        }
+
+        private static void sendEdit(String id, String values) {
+            if (networkingAvailable()) ConfigNetworkBridge.sendEdit(id, values);
+        }
+
         public static void save(String id) {
             JsonObject changes = new JsonObject();
             if (playing()) {
@@ -396,7 +384,7 @@ public final class ConfigSync {
             }
             MidnightConfig.write(id);
             changed(id);
-            if (changes.size() > 0) RosettaNetwork.sendToServer(new Edit(id, changes.toString()));
+            if (changes.size() > 0) sendEdit(id, changes.toString());
         }
     }
 }
