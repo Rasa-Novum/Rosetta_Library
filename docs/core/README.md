@@ -101,6 +101,46 @@ public <S extends SharedSuggestionProvider> void registerCommands(CommandDispatc
 }
 ```
 
+## Permissions
+
+Register named permissions during mod initialization, before the server starts:
+
+```java
+import net.rasanovum.rosetta.permission.PermissionNode;
+import net.rasanovum.rosetta.permission.Permissions;
+
+public static final PermissionNode RELOAD =
+        Permissions.register("examplemod.commands.reload", 2);
+```
+
+Use the same node for command registration and other server-side gameplay checks:
+
+```java
+dispatcher.register(Commands.literal("example_reload")
+        .requires(RELOAD::test)
+        .executes(ctx -> 1));
+
+if (RELOAD.test(player)) {
+    // Perform action
+}
+```
+
+LuckPerms, FTB Ranks, and other loader permission providers are supported. Fabric 26.2+ checks Fabric's official permission API before the bundled
+Fabric Permissions API. Nodes fall back to their vanilla operator level (0-4) when unset.
+
+With `rosetta-networking` installed, opt in to client synchronization per node:
+
+```java
+public static final PermissionNode EDIT =
+        Permissions.register("examplemod.edit", 2).synced();
+```
+
+Synced nodes are sent on join, dimension change, datapack reload, and whenever
+Minecraft resends a player's command tree (such as `/op`, `/deop`, LuckPerms, or
+FTB Ranks updates). For other custom permission changes, call
+`Permissions.sync(serverPlayer)` or `Permissions.syncAll(server)` to refresh the
+affected clients.
+
 ## Client lifecycle and rendering
 
 

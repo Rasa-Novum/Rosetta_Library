@@ -23,7 +23,9 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.server.permission.events.PermissionGatherEvent;
 import net.rasanovum.rosetta.event.ServerHooks;
+import net.rasanovum.rosetta.permission.Permissions;
 
 @Mod.EventBusSubscriber(modid = "rosetta_library")
 public final class ForgeEventHooks {
@@ -123,6 +125,11 @@ public final class ForgeEventHooks {
                 //?} else {
                 !ServerHooks.beforeBlockBreak(event.getLevel(), event.getPos(), player)) event.setCanceled(true);
                 //?}
+    }
+
+    @SubscribeEvent
+    public static void gatherPermissions(PermissionGatherEvent.Nodes event) {
+        Permissions.gatherNodes(event);
     }
 
     @SubscribeEvent

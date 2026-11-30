@@ -19,7 +19,9 @@ import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.rasanovum.rosetta.event.ServerHooks;
+import net.rasanovum.rosetta.permission.Permissions;
 
 @EventBusSubscriber(modid = "rosetta_library")
 public final class NeoForgeEventHooks {
@@ -103,6 +105,11 @@ public final class NeoForgeEventHooks {
                 !ServerHooks.beforeBlockBreak(event.getLevel(), event.getPos(), player)) event.setCanceled(true);
     }
     //?}
+
+    @SubscribeEvent
+    public static void gatherPermissions(PermissionGatherEvent.Nodes event) {
+        Permissions.gatherNodes(event);
+    }
 
     @SubscribeEvent
     public static void registerCommands(RegisterCommandsEvent event) {

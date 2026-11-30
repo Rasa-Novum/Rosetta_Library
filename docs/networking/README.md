@@ -5,6 +5,9 @@
 
 Declare packets in common code. Rosetta handles registration and transport for each loader.
 
+Installing this module also enables opt-in [permission synchronization](../core/README.md#permissions)
+for permission nodes registered with `.synced()`.
+
 ## Define a packet
 
 A packet implements `RosettaPacket`. The packet may be a record and does not need to expose loader-specific payload types or codecs.
@@ -32,7 +35,7 @@ public record RenameRequestC2S(String name) implements RosettaPacket {
 }
 ```
 
-Readers and `RosettaPacket.write` use `FriendlyByteBuf` on every target. Serverbound handlers receive a `ServerPlayer`; clientbound handlers receive a `Player`.
+Readers and `RosettaPacket.write` use `FriendlyByteBuf` on every target. Serverbound handlers receive a `ServerPlayer`, clientbound handlers receive a `Player`.
 
 ## Register packets
 

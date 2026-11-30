@@ -47,6 +47,7 @@ public final class ServerHooks {
         CHUNK_SENT_CALLBACKS.forEach(c -> c.onChunkSent(player, level, chunk));
     }
     public static void chunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) { CALLBACKS.forEach(c -> c.onChunkUnwatched(player, level, pos)); }
+    public static void commandsSent(ServerPlayer player) { if (player != null) CALLBACKS.forEach(c -> c.onCommandsSent(player)); }
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) { CALLBACKS.forEach(c -> c.registerCommands(dispatcher)); }
 
     public static boolean beforeBlockBreak(LevelAccessor level, BlockPos pos, ServerPlayer player) {
@@ -67,6 +68,7 @@ public final class ServerHooks {
         default void onChunkSent(ServerPlayer player, ServerLevel level, LevelChunk chunk) {}
         default void onChunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) {}
         default boolean beforeBlockBreak(LevelAccessor level, BlockPos pos, ServerPlayer player) { return true; }
+        default void onCommandsSent(ServerPlayer player) {}
         default void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {}
     }
 }

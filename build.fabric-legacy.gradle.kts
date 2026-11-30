@@ -12,6 +12,8 @@ dependencies {
     mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:${prop("deps.loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric-api")}")
+    modImplementation("me.lucko:fabric-permissions-api:${prop("deps.fabric-permissions-api")}")
+    include("me.lucko:fabric-permissions-api:${prop("deps.fabric-permissions-api")}")
 }
 
 apply(from = rootProject.file("gradle/rosetta-publishing.gradle.kts"))

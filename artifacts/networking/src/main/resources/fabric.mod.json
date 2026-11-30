@@ -13,6 +13,9 @@
   "authors": ${mod_authors},
   "license": "${mod_license}",
   "environment": "*",
+  "entrypoints": {
+    "main": ["net.rasanovum.rosetta.network.loaders.fabric.NetworkingFabric"]
+  },
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "${minecraft_version}",
