@@ -54,6 +54,30 @@ Use `handle.get()` wherever the registered value is needed. Calling it before th
 Creative-tab declarations are attached by the same single `register(RegistrationContext)` call. `add(handle)`, `add(BlockItemEntry)`, and `add(ItemLike)` cover ordinary entries. `addStack(key, supplier)` creates one dynamic stack per rebuild, while `addStacks(key, output -> ...)` can emit any number of configured variants. Entries appear in declaration order. Register all entries before attaching the registrar; duplicate entries and callback keys are rejected.
 
 
+## Custom statistics
+
+Declare a statistic with the same registrar used for other content:
+
+```java
+var machinesUsed = REGISTRAR.customStat("machines_used", StatFormatter.DEFAULT);
+// After registration, on the server:
+player.awardStat(machinesUsed.get());
+```
+
+The registrar initializes the formatter after registry insertion. Add a translation
+such as `stat.example_mod.machines_used` for its display name.
+
+## Gamerules
+
+```java
+var rules = new GameRuleCompat("example_mod");
+var enabled = rules.registerBool("enabled", GameRuleCompat.Category.MISC, true);
+var limit = rules.registerInt("limit", GameRuleCompat.Category.PLAYER, 10);
+
+// During gameplay:
+boolean active = GameRuleCompat.get(server, enabled);
+```
+
 ## Compatibility helpers
 
 NBT, worlds, biomes, attributes, entities, GUI rendering, gamerules, and platform queries have helpers under `net.rasanovum.rosetta`. Browse the [source](../../src/main/java/net/rasanovum/rosetta) for available methods. Use Stonecutter for version-specific overrides, method signatures, and mixin targets.

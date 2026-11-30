@@ -8,6 +8,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.stats.StatFormatter;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -23,9 +25,11 @@ import net.minecraft.world.level.block.state.BlockState;
 /*//? if >=1.19.3
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 *///?} else if neoforge {
 /*import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 *///?}
 
 //? if >=26.1 && fabric {
@@ -70,6 +74,7 @@ public final class ModRegistrar {
     //?} else {
     /*private final Map<Registry<?>, DeferredRegister<?>> deferredRegisters = new LinkedHashMap<>();
     *///?}
+    private final List<Runnable> statInitializers = new ArrayList<>();
     private State state = State.DECLARING;
 
     public ModRegistrar(String namespace) {
@@ -140,6 +145,19 @@ public final class ModRegistrar {
         return register(BuiltInRegistries.ITEM, path,
         //?}
                 () -> factory.apply(RegistryCompat.itemProperties(id, properties)));
+    }
+
+    /** Declare a custom statistic and initialize its formatter after registration. */
+    public RegistryHandle<ResourceLocation> customStat(String path, StatFormatter formatter) {
+        Objects.requireNonNull(formatter, "formatter");
+        ResourceLocation id = id(path);
+        //? if <1.19.3 {
+        /*RegistryHandle<ResourceLocation> handle = register(Registry.CUSTOM_STAT, path, () -> id);
+        *///?} else {
+        RegistryHandle<ResourceLocation> handle = register(BuiltInRegistries.CUSTOM_STAT, path, () -> id);
+        //?}
+        statInitializers.add(() -> Stats.CUSTOM.get(handle.get(), formatter));
+        return handle;
     }
 
     /** Declare entries for an existing creative tab. Repeated calls for the same tab share one ordered list. */
@@ -251,11 +269,23 @@ public final class ModRegistrar {
             if (!creativeTabs.isEmpty()) context.eventBus().addListener(this::addCreativeTabContents);
             //?}
             *///?}
+            if (!statInitializers.isEmpty()) {
+                //? if fabric {
+                initializeStats();
+                //?} else {
+                /*context.eventBus().addListener((FMLCommonSetupEvent event) -> event.enqueueWork(this::initializeStats));
+                *///?}
+            }
             state = State.ATTACHED;
         } catch (RuntimeException exception) {
             state = State.FAILED;
             throw exception;
         }
+    }
+
+    private void initializeStats() {
+        statInitializers.forEach(Runnable::run);
+        statInitializers.clear();
     }
 
     private ResourceLocation id(String path) {
