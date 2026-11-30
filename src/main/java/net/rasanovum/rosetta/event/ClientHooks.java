@@ -1,5 +1,7 @@
 package net.rasanovum.rosetta.event;
 
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -48,7 +50,12 @@ public final class ClientHooks {
         CALLBACKS.forEach(Callbacks::onClientStopping);
     }
 
+    public static <S extends SharedSuggestionProvider> void registerCommands(CommandDispatcher<S> dispatcher) {
+        CALLBACKS.forEach(c -> c.registerCommands(dispatcher));
+    }
+
     public interface Callbacks {
+        default <S extends SharedSuggestionProvider> void registerCommands(CommandDispatcher<S> dispatcher) {}
         default void onClientInitialize() {}
         default void onJoin(Player player) {}
         default void onDisconnect() {}

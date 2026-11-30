@@ -6,6 +6,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.common.MinecraftForge;
 //? if >=1.19
 import net.minecraftforge.event.GameShuttingDownEvent;
@@ -27,6 +28,7 @@ public final class ForgeClientHooks {
             RosettaEntrypoints.initializeClients();
             ClientHooks.clientInitialized();
         });
+        MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::registerCommands);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::playerLogin);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::playerLogout);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::clientTick);
@@ -36,6 +38,7 @@ public final class ForgeClientHooks {
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::renderWorld);
     }
 
+    private static void registerCommands(RegisterClientCommandsEvent event) { ClientHooks.registerCommands(event.getDispatcher()); }
     private static void playerLogin(ClientPlayerNetworkEvent.LoggingIn event) { ClientHooks.joined(event.getPlayer()); }
     private static void playerLogout(ClientPlayerNetworkEvent.LoggingOut event) { ClientHooks.disconnected(); }
     private static void clientTick(TickEvent.ClientTickEvent event) {

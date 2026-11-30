@@ -7,6 +7,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -26,6 +27,7 @@ public final class NeoForgeClientHooks {
             RosettaEntrypoints.initializeClients();
             ClientHooks.clientInitialized();
         });
+        NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::registerCommands);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::playerLogin);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::playerLogout);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::clientTick);
@@ -40,6 +42,7 @@ public final class NeoForgeClientHooks {
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::renderWorld);
     }
 
+    private static void registerCommands(RegisterClientCommandsEvent event) { ClientHooks.registerCommands(event.getDispatcher()); }
     private static void playerLogin(ClientPlayerNetworkEvent.LoggingIn event) { ClientHooks.joined(event.getPlayer()); }
     private static void playerLogout(ClientPlayerNetworkEvent.LoggingOut event) { ClientHooks.disconnected(); }
     private static void clientTick(ClientTickEvent.Post event) { ClientHooks.endClientTick(); }

@@ -2,6 +2,7 @@ package net.rasanovum.rosetta.loaders.fabric;
 
 //? if fabric {
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -32,6 +33,7 @@ public final class RosettaFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         RosettaEntrypoints.initializeClients();
         ClientHooks.clientInitialized();
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> ClientHooks.registerCommands(dispatcher));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ClientHooks.joined(client.player));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientHooks.disconnected());
         ClientTickEvents.END_CLIENT_TICK.register(client -> ClientHooks.endClientTick());

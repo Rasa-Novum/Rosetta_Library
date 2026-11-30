@@ -58,6 +58,25 @@ Creative-tab declarations are attached by the same single `register(Registration
 
 NBT, worlds, biomes, attributes, entities, GUI rendering, gamerules, and platform queries have helpers under `net.rasanovum.rosetta`. Browse the [source](../../src/main/java/net/rasanovum/rosetta) for available methods. Use Stonecutter for version-specific overrides, method signatures, and mixin targets.
 
+## Command registration
+
+Override the command callback in your common entrypoint's `ServerHooks.Callbacks`
+for server commands, or in your `RosettaClientEntrypoint` for local client commands:
+
+```java
+// ServerHooks.Callbacks
+@Override
+public void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+    dispatcher.register(Commands.literal("example_server").executes(ctx -> 1));
+}
+
+// RosettaClientEntrypoint
+@Override
+public <S extends SharedSuggestionProvider> void registerCommands(CommandDispatcher<S> dispatcher) {
+    dispatcher.register(LiteralArgumentBuilder.<S>literal("example_client").executes(ctx -> 1));
+}
+```
+
 ## Client lifecycle and rendering
 
 
