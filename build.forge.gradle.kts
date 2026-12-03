@@ -19,7 +19,7 @@ apply(from = rootProject.file("gradle/rosetta-release-size.gradle.kts"))
 val legacy = prop("deps.minecraft") in setOf("1.18.2", "1.19.2")
 val mixinConfigs = buildList {
     add("rosetta-common.mixins.json")
-    if (legacy) add("rosetta-client.mixins.json")
+    add("rosetta-client.mixins.json")
     if (prop("deps.minecraft") == "1.18.2") add("rosetta-legacy.mixins.json")
 }
 mixin {

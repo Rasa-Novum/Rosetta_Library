@@ -67,6 +67,8 @@ tasks.named<ProcessResources>("processResources") {
     filesMatching("rosetta-client.mixins.json") {
         filter { line: String ->
             when {
+                line.contains("BlendModeAccessor") && loader != "forge" -> null
+                line.contains("BlendModeAccessor") && prop("deps.minecraft") == "1.20.1" -> line.replace("\",", "\"")
                 line.contains("LegacyClientShutdownMixin") && (loader != "forge" || prop("deps.minecraft") != "1.18.2") -> null
                 line.contains("LegacyCreativeTabMixin") && prop("deps.minecraft") !in setOf("1.18.2", "1.19.2") -> null
                 line.contains("LegacyCreativeTabMixin") && !prop("deps.minecraft").startsWith("26.") ->
@@ -74,7 +76,7 @@ tasks.named<ProcessResources>("processResources") {
                 line.contains("AbstractTextureSamplerAccessor") && !prop("deps.minecraft").startsWith("26.") -> null
                 line.contains("AbstractTextureSamplerAccessor") && prop("deps.minecraft") != "26.3" ->
                     line.replace("\",", "\"")
-                line.contains("rosetta.refmap.json") && (loader != "forge" || prop("deps.minecraft") !in setOf("1.18.2", "1.19.2")) -> null
+                line.contains("rosetta.refmap.json") && loader != "forge" -> null
                 else -> line
             }
         }

@@ -1,6 +1,9 @@
 package net.rasanovum.rosetta.client.render;
 
-//? if >=26.1 {
+import com.mojang.blaze3d.pipeline.TextureTarget;
+//? if <26.1 {
+import net.minecraft.client.Minecraft;
+//?} else {
 /*import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -18,22 +21,35 @@ import java.util.OptionalDouble;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-// Adapts the modern GPU API. Callers retain resource ownership and render-pass lifetime.
+*///?}
+
+/** GPU API compatibility. Callers retain resource ownership and render-pass lifetime. */
 public final class GpuCompat {
     private GpuCompat() {}
 
-    public static com.mojang.blaze3d.pipeline.TextureTarget createTextureTarget(String label, int width, int height, boolean depth) {
-        //? if >=26.3 {
-        return new com.mojang.blaze3d.pipeline.TextureTarget(label, width, height,
+    public static TextureTarget createTextureTarget(String label, int width, int height, boolean depth) {
+        //? if <26.1 {
+        return new TextureTarget(width, height, depth, Minecraft.ON_OSX);
+        //?} else if >=26.3 {
+        /*return new TextureTarget(label, width, height,
                 com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, depth ? com.mojang.renderpearl.api.GpuFormat.D32_FLOAT : null);
-        //?} else if >=26.2 {
-        return new com.mojang.blaze3d.pipeline.TextureTarget(label, width, height, depth, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
-        //?} else {
-        return new com.mojang.blaze3d.pipeline.TextureTarget(label, width, height, depth);
-        //?}
+        *///?} else if >=26.2 {
+        /*return new TextureTarget(label, width, height, depth, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+        *///?} else {
+        /*return new TextureTarget(label, width, height, depth);
+        *///?}
     }
 
-    public static void writeBuffer(CommandEncoder encoder, GpuBufferSlice buffer, Consumer<ByteBuffer> writer) {
+    public static void resizeTextureTarget(TextureTarget target, int width, int height) {
+        //? if <26.1 {
+        target.resize(width, height, Minecraft.ON_OSX);
+        //?} else {
+        /*target.resize(width, height);
+        *///?}
+    }
+
+    //? if >=26.1 {
+    /*public static void writeBuffer(CommandEncoder encoder, GpuBufferSlice buffer, Consumer<ByteBuffer> writer) {
         //? if >=26.2 {
         try (var mapped = buffer.map(false, true)) {
         //?} else {
@@ -114,5 +130,5 @@ public final class GpuCompat {
         return builder.withVertexFormat(format, VertexFormat.Mode.QUADS);
         //?}
     }
+    *///?}
 }
-*///?}

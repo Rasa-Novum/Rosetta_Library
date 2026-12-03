@@ -150,7 +150,9 @@ affected clients.
 
 `GeometryBuffers` provides `getBuffer`, `endBatch`, `endFrame`, and `close` for immediate world overlays across all supported versions. Keep an adapter in the consumer, flush each completed render type, call `endFrame` after the overlay pass, and call `close` on disconnect and shutdown. Operations require the render thread. Storage is allocated lazily and can be recreated after closing on reconnect. Use Rosetta's client lifecycle hooks for cleanup.
 
-For 26.1 and newer, `GpuCompat` adapts buffer writes, render passes that preserve existing attachments, vertex slot zero, non-instanced indexed draws, uniform-buffer/sampler bindings, and quad pipeline layout. The consumer owns textures, buffers, pipeline policy, and render-pass lifetime. A `writeBuffer` callback must not retain its mapped byte buffer. These helpers neither submit the frame nor free caller-owned resources.
+`GpuCompat.createTextureTarget` and `resizeTextureTarget` bridge offscreen RGBA8 targets across supported versions. The caller owns allocation lifetime and sampling policy; legacy callers preserve framebuffer state explicitly with `LegacyRenderState`.
+
+For 26.1 and newer, `GpuCompat` also adapts buffer writes, render passes that preserve existing attachments, vertex slot zero, non-instanced indexed draws, uniform-buffer/sampler bindings, and quad pipeline layout. The consumer owns textures, buffers, pipeline policy, and render-pass lifetime. A `writeBuffer` callback must not retain its mapped byte buffer. These helpers neither submit the frame nor free caller-owned resources.
 
 ## Opt-in GUI adapters
 
