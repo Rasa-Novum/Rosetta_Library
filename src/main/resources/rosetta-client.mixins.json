@@ -9,8 +9,11 @@
     "LegacyClientShutdownMixin",
     "LegacyCreativeTabMixin",
     "LegacyCreativeSearchMixin",
+    "ClientInputAccessor",
     "AbstractTextureSamplerAccessor",
-    "PictureInPictureRendererAccessor"
+    "PictureInPictureRendererAccessor",
+    "MovementInputMixin",
+    "HudRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

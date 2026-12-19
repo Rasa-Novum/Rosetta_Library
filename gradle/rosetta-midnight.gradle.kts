@@ -16,11 +16,6 @@ val legacyFabric = loader == "fabric" && !minecraft.startsWith("26.")
 dependencies {
     add(if (legacyFabric) "modImplementation" else "implementation", midnight)
     add(if (loader == "fabric") "include" else "jarJar", midnight)
-    if (loader == "forge") { // Fabric Loader and NeoForge provide MixinExtras at runtime.
-        val mixinExtrasVersion = rootProject.property("deps.mixinextras")
-        add("compileOnly", "io.github.llamalad7:mixinextras-common:$mixinExtrasVersion")
-        add("jarJar", "io.github.llamalad7:mixinextras-forge:$mixinExtrasVersion")
-    }
 }
 
 // Expose the exact bundled binary to consumers without requiring another repository

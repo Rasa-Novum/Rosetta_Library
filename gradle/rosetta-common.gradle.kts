@@ -42,11 +42,6 @@ if (loader != "fabric" && module in setOf("core", "config")) {
 }
 tasks.named<ProcessResources>("processResources") {
     if (loader != "forge" || prop("deps.minecraft") != "1.18.2") exclude("rosetta-legacy.mixins.json")
-    if (prop("deps.minecraft") != "26.3") {
-        filesMatching("rosetta-client.mixins.json") {
-            filter { line: String -> line.takeUnless { it.contains("PictureInPictureRendererAccessor") } }
-        }
-    }
     if (loader != "forge") {
         filesMatching("rosetta-common.mixins.json") {
             filter { line: String -> line.takeUnless { it.contains("rosetta.refmap.json") } }
@@ -69,13 +64,10 @@ tasks.named<ProcessResources>("processResources") {
         filter { line: String ->
             when {
                 line.contains("BlendModeAccessor") && loader != "forge" -> null
-                line.contains("BlendModeAccessor") && prop("deps.minecraft") == "1.20.1" -> line.replace("\",", "\"")
                 line.contains("LegacyClientShutdownMixin") && (loader != "forge" || prop("deps.minecraft") != "1.18.2") -> null
                 line.contains("LegacyCreative") && !legacyCreativeTabs -> null
-                line.contains("LegacyCreativeSearchMixin") -> line.replace("\",", "\"")
-                line.contains("AbstractTextureSamplerAccessor") && !prop("deps.minecraft").startsWith("26.") -> null
-                line.contains("AbstractTextureSamplerAccessor") && prop("deps.minecraft") != "26.3" ->
-                    line.replace("\",", "\"")
+                line.contains("PictureInPictureRendererAccessor") && prop("deps.minecraft") != "26.3" -> null
+                (line.contains("ClientInputAccessor") || line.contains("AbstractTextureSamplerAccessor")) && !prop("deps.minecraft").startsWith("26.") -> null
                 line.contains("rosetta.refmap.json") && loader != "forge" -> null
                 else -> line
             }
@@ -119,6 +111,19 @@ tasks.named<ProcessResources>("processResources") {
     if (loader != "forge") exclude("META-INF/mods.toml")
     if (loader != "neoforge") exclude("META-INF/neoforge.mods.toml")
     if (loader != "fabric" && module in setOf("core", "config")) exclude("rosetta.mixins.json")
+}
+
+dependencies {
+    // Legacy Loom's namedElements omits core's nested permissions API in loader-backed tests.
+    if (legacyFabric && module in setOf("config", "resources", "resources-sync")) {
+        add("testRuntimeOnly", "me.lucko:fabric-permissions-api:${prop("deps.fabric-permissions-api")}")
+    }
+    if (loader == "forge" && module in setOf("core", "config")) { // Fabric Loader and NeoForge provide MixinExtras at runtime.
+        val mixinExtrasVersion = rootProject.property("deps.mixinextras")
+        add("compileOnly", "io.github.llamalad7:mixinextras-common:$mixinExtrasVersion")
+        if (module == "core") add("annotationProcessor", "io.github.llamalad7:mixinextras-common:$mixinExtrasVersion")
+        add("jarJar", "io.github.llamalad7:mixinextras-forge:$mixinExtrasVersion")
+    }
 }
 
 if (module in setOf("core", "config", "networking")) {

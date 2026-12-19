@@ -1,11 +1,44 @@
 package net.rasanovum.rosetta.client.gui;
 
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
+/*import net.minecraft.client.input.KeyEvent;
+*///?}
 import java.util.function.BooleanSupplier;
 
 /** Opt-in vanilla adapter with stable subclass hooks. */
 public abstract class CompatScreen extends net.minecraft.client.gui.screens.Screen {
     protected CompatScreen(Component title) { super(title); }
+
+    //? if >=26.1 {
+    /*@Override
+    public boolean keyPressed(KeyEvent event) {
+        return onKeyPress(new KeyInput(event), () -> super.keyPressed(event));
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        return onKeyRelease(new KeyInput(event), () -> super.keyReleased(event));
+    }
+    *///?} else {
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        return onKeyPress(new KeyInput(key, scanCode, modifiers), () -> super.keyPressed(key, scanCode, modifiers));
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scanCode, int modifiers) {
+        return onKeyRelease(new KeyInput(key, scanCode, modifiers), () -> super.keyReleased(key, scanCode, modifiers));
+    }
+    //?}
+
+    protected boolean onKeyPress(KeyInput input, BooleanSupplier next) {
+        return next.getAsBoolean();
+    }
+
+    protected boolean onKeyRelease(KeyInput input, BooleanSupplier next) {
+        return next.getAsBoolean();
+    }
 
     //? if >=26.1 {
     /*@Override

@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
@@ -41,6 +42,11 @@ public final class ClientHooks {
     public static void disconnected() {
         Minecraft.getInstance().execute(() -> CALLBACKS.forEach(Callbacks::onDisconnect));
     }
+
+    public static void movementInput(LocalPlayer player) {
+        CALLBACKS.forEach(c -> c.onMovementInput(player));
+    }
+
     public static void endClientTick() {
         CALLBACKS.forEach(Callbacks::onEndClientTick);
     }
@@ -59,6 +65,7 @@ public final class ClientHooks {
         default void onClientInitialize() {}
         default void onJoin(Player player) {}
         default void onDisconnect() {}
+        default void onMovementInput(LocalPlayer player) {}
         default void onEndClientTick() {}
         default void onClientStopping() {}
     }

@@ -3,9 +3,22 @@ package net.rasanovum.rosetta.client.render;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 //? if <26.1 {
 import net.minecraft.client.Minecraft;
+import org.lwjgl.opengl.GL11;
 //?} else {
 /*import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.platform.NativeImage;
+//? if >=26.3 {
+import com.mojang.renderpearl.api.textures.GpuTexture;
+//?} else {
+import com.mojang.blaze3d.textures.GpuTexture;
+//?}
+//? if >=26.2 {
+import com.mojang.blaze3d.GpuFormat;
+import org.joml.Vector4f;
+//?} else {
+import com.mojang.blaze3d.textures.TextureFormat;
+//?}
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
@@ -26,6 +39,16 @@ import java.util.function.Supplier;
 /** GPU API compatibility. Callers retain resource ownership and render-pass lifetime. */
 public final class GpuCompat {
     private GpuCompat() {}
+
+    public static int maxTextureSize() {
+        //? if >=26.2 {
+        /*return RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize();
+        *///?} else if >=26.1 {
+        /*return RenderSystem.getDevice().getMaxTextureSize();
+        *///?} else {
+        return GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE);
+        //?}
+    }
 
     public static TextureTarget createTextureTarget(String label, int width, int height, boolean depth) {
         //? if <26.1 {
@@ -49,7 +72,41 @@ public final class GpuCompat {
     }
 
     //? if >=26.1 {
-    /*public static void writeBuffer(CommandEncoder encoder, GpuBufferSlice buffer, Consumer<ByteBuffer> writer) {
+    /*//? if >=26.2 {
+    static Vector4f clearValue(int argb) {
+        return new Vector4f((argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f,
+                (argb & 255) / 255f, (argb >>> 24) / 255f);
+    }
+    //?} else {
+    private static int clearValue(int argb) { return argb; }
+    //?}
+
+    public static void clearColor(CommandEncoder encoder, GpuTexture texture, int argb) {
+        encoder.clearColorTexture(texture, clearValue(argb));
+    }
+
+    public static void clearColorAndDepth(CommandEncoder encoder, GpuTexture color, int argb, GpuTexture depth, double depthValue) {
+        encoder.clearColorAndDepthTextures(color, clearValue(argb), depth, depthValue);
+    }
+
+    public static GpuTexture createRgbaTexture(String label, int width, int height, int usage) {
+        //? if >=26.2 {
+        var format = GpuFormat.RGBA8_UNORM;
+        //?} else {
+        var format = TextureFormat.RGBA8;
+        //?}
+        return RenderSystem.getDevice().createTexture(label, usage, format, width, height, 1, 1);
+    }
+
+    public static void writeTexture(CommandEncoder encoder, GpuTexture texture, NativeImage image, int x, int y) {
+        //? if >=26.2 {
+        encoder.writeToTexture(texture, image, 0, 0, x, y);
+        //?} else {
+        encoder.writeToTexture(texture, image, 0, 0, x, y, image.getWidth(), image.getHeight(), 0, 0);
+        //?}
+    }
+
+    public static void writeBuffer(CommandEncoder encoder, GpuBufferSlice buffer, Consumer<ByteBuffer> writer) {
         //? if >=26.2 {
         try (var mapped = buffer.map(false, true)) {
         //?} else {

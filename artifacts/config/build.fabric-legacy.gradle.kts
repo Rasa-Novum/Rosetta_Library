@@ -10,8 +10,6 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric-api")}")
     if (project.name == "1.20.1-fabric") {
         testImplementation("net.fabricmc:fabric-loader-junit:${prop("deps.loader")}")
-        val permissionsVersion = rootProject.project(":${project.name}").property("deps.fabric-permissions-api")
-        testRuntimeOnly("me.lucko:fabric-permissions-api:$permissionsVersion")
     }
 }
 

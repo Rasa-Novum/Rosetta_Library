@@ -23,6 +23,7 @@ public final class ConfigSync {
     public static final int MAX_LENGTH = 30000;
     private static final Gson JSON = new Gson();
     private static final Map<String, Consumer<MinecraftServer>> SERVER_CHANGES = new ConcurrentHashMap<>();
+    private static final Map<String, String> SERVER_SNAPSHOTS = new HashMap<>();
     private static final ClassValue<List<Field>> SERVER_FIELDS = new ClassValue<>() {
         @Override protected List<Field> computeValue(Class<?> type) {
             return Arrays.stream(type.getFields()).filter(ConfigSync::isServerSetting).toList();
@@ -60,8 +61,19 @@ public final class ConfigSync {
         if (!networkingAvailable()) return;
         ConfigNetworkBridge.initialize();
         ServerHooks.register(new ServerHooks.Callbacks() {
-            @Override public void onServerStarting(MinecraftServer active) { server = active; }
-            @Override public void onServerStopping(MinecraftServer active) { server = null; }
+            @Override public void onServerStarting(MinecraftServer active) {
+                synchronized (MidnightConfig.class) {
+                    MidnightConfig.configInstances.forEach((id, config) ->
+                            SERVER_SNAPSHOTS.put(id, snapshot(config).toString()));
+                }
+                server = active;
+            }
+
+            @Override public void onServerStopping(MinecraftServer active) {
+                server = null;
+                SERVER_SNAPSHOTS.clear();
+            }
+
             @Override public void onPlayerJoin(ServerPlayer player) {
                 List<String> ids;
                 synchronized (MidnightConfig.class) {
@@ -94,13 +106,19 @@ public final class ConfigSync {
 
     public static void changed(String id) {
         if (!onServerThread()) return;
+        MidnightConfig config = registeredConfig(id);
+        if (config == null) return;
+        String values = snapshot(config).toString();
+        if (values.equals(SERVER_SNAPSHOTS.put(id, values))) return;
         try {
             Consumer<MinecraftServer> callback = SERVER_CHANGES.get(id);
             if (callback != null) callback.accept(server);
         } catch (RuntimeException error) {
             System.getLogger(ConfigSync.class.getName()).log(System.Logger.Level.ERROR, id + " config refresh failed", error);
         } finally {
-            broadcast(id);
+            if (canSync(id, values)) {
+                for (ServerPlayer player : server.getPlayerList().getPlayers()) sendSync(id, config, values, player);
+            }
         }
     }
 
@@ -158,33 +176,21 @@ public final class ConfigSync {
         return values;
     }
 
-    private static String syncValues(String id, MidnightConfig config) {
-        EDIT_ACCESS.get(config.configClass);
-        String values = snapshot(config).toString();
-        if (values.equals("{}")) return null;
+    private static boolean canSync(String id, String values) {
         if (values.length() > MAX_LENGTH) {
             System.getLogger(ConfigSync.class.getName()).log(System.Logger.Level.ERROR, id + " config exceeds sync packet limit");
-            return null;
+            return false;
         }
-        return values;
-    }
-
-    private static void broadcast(String id) {
-        if (!networkingAvailable()) return;
-        MidnightConfig config = registeredConfig(id);
-        List<ServerPlayer> players = server.getPlayerList().getPlayers();
-        if (config == null || players.isEmpty()) return;
-        String values = syncValues(id, config);
-        if (values == null) return;
-        for (ServerPlayer player : players) sendSync(id, config, values, player);
+        return !values.equals("{}");
     }
 
     public static void sync(String id, ServerPlayer player) {
         if (!networkingAvailable()) return;
         MidnightConfig config = registeredConfig(id);
         if (config == null) return;
-        String values = syncValues(id, config);
-        if (values != null) sendSync(id, config, values, player);
+        String values = snapshot(config).toString();
+        if (onServerThread()) SERVER_SNAPSHOTS.putIfAbsent(id, values);
+        if (canSync(id, values)) sendSync(id, config, values, player);
     }
 
     private static void sendSync(String id, MidnightConfig config, String values, ServerPlayer player) {
