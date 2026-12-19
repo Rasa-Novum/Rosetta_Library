@@ -17,14 +17,12 @@ import net.rasanovum.rosetta.config.mixin.ConfigEntryAccessor;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
 public final class ConfigSync {
     public static final int MAX_LENGTH = 30000;
     private static final Gson JSON = new Gson();
     private static final Map<String, Consumer<MinecraftServer>> SERVER_CHANGES = new ConcurrentHashMap<>();
-    private static final Map<String, ReentrantLock> IO_LOCKS = new ConcurrentHashMap<>();
     private static final ClassValue<List<Field>> SERVER_FIELDS = new ClassValue<>() {
         @Override protected List<Field> computeValue(Class<?> type) {
             return Arrays.stream(type.getFields()).filter(ConfigSync::isServerSetting).toList();
@@ -65,7 +63,11 @@ public final class ConfigSync {
             @Override public void onServerStarting(MinecraftServer active) { server = active; }
             @Override public void onServerStopping(MinecraftServer active) { server = null; }
             @Override public void onPlayerJoin(ServerPlayer player) {
-                MidnightConfig.configInstances.forEach((id, config) -> sync(id, player));
+                List<String> ids;
+                synchronized (MidnightConfig.class) {
+                    ids = List.copyOf(MidnightConfig.configInstances.keySet());
+                }
+                ids.forEach(id -> sync(id, player));
             }
         });
         if (Platform.INSTANCE.isClientSide()) {
@@ -79,14 +81,10 @@ public final class ConfigSync {
         SERVER_CHANGES.put(id, Objects.requireNonNull(callback));
     }
 
-    public static void lock(String id) {
-        if (id != null) IO_LOCKS.computeIfAbsent(id, key -> new ReentrantLock()).lock();
-    }
-
-    public static void unlock(String id) {
-        if (id == null) return;
-        ReentrantLock lock = IO_LOCKS.get(id);
-        if (lock != null && lock.isHeldByCurrentThread()) lock.unlock();
+    private static MidnightConfig registeredConfig(String id) {
+        synchronized (MidnightConfig.class) {
+            return MidnightConfig.configInstances.get(id);
+        }
     }
 
     public static boolean onServerThread() {
@@ -173,7 +171,7 @@ public final class ConfigSync {
 
     private static void broadcast(String id) {
         if (!networkingAvailable()) return;
-        MidnightConfig config = MidnightConfig.configInstances.get(id);
+        MidnightConfig config = registeredConfig(id);
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (config == null || players.isEmpty()) return;
         String values = syncValues(id, config);
@@ -183,7 +181,7 @@ public final class ConfigSync {
 
     public static void sync(String id, ServerPlayer player) {
         if (!networkingAvailable()) return;
-        MidnightConfig config = MidnightConfig.configInstances.get(id);
+        MidnightConfig config = registeredConfig(id);
         if (config == null) return;
         String values = syncValues(id, config);
         if (values != null) sendSync(id, config, values, player);
@@ -246,7 +244,7 @@ public final class ConfigSync {
     }
 
     static void handleEdit(String modId, String values, ServerPlayer sender) {
-        MidnightConfig config = MidnightConfig.configInstances.get(modId);
+        MidnightConfig config = registeredConfig(modId);
         if (config == null || !EDIT_ACCESS.get(config.configClass).allows(sender)) return;
         if (values.isEmpty()) {
             sync(modId, sender);
@@ -277,6 +275,12 @@ public final class ConfigSync {
         private static final Map<String, Set<String>> PERMISSIONS = new HashMap<>();
         private static final Map<String, Runnable> CHANGES = new ConcurrentHashMap<>();
 
+        private static List<EntryInfo> serverEntries(String id) {
+            synchronized (MidnightConfig.class) {
+                return entries.values().stream().filter(info -> id.equals(info.modid) && isServerSetting(info.field)).toList();
+            }
+        }
+
         public static boolean playing() { return networkingAvailable() && Minecraft.getInstance().getConnection() != null; }
         public static boolean canEdit(String id, Field field) { return !playing() || PERMISSIONS.getOrDefault(id, Set.of()).contains(field.getName()); }
         public static void onChange(String id, Runnable callback) { CHANGES.put(id, Objects.requireNonNull(callback)); }
@@ -286,7 +290,7 @@ public final class ConfigSync {
         }
 
         static void receive(String modId, String json, Set<String> editable) {
-            MidnightConfig config = configInstances.get(modId);
+            MidnightConfig config = registeredConfig(modId);
             if (config == null) return;
             Map<Field, Object> values = decode(config, json);
             PERMISSIONS.put(modId, editable);
@@ -294,8 +298,7 @@ public final class ConfigSync {
                 values.forEach((field, value) -> LOCAL_VALUES.putIfAbsent(field, read(field)));
                 values.forEach(ConfigSync::set);
             }
-            entries.values().stream().filter(info -> modId.equals(info.modid) && isServerSetting(info.field))
-                    .forEach(ClientSync::resetEntry);
+            serverEntries(modId).forEach(ClientSync::resetEntry);
             //? if >=26.2 {
             /*var currentScreen = Minecraft.getInstance().gui.screen();
             *///?} else {
@@ -338,8 +341,8 @@ public final class ConfigSync {
         }
 
         public static void prepare(MidnightConfigScreen screen) {
-            for (EntryInfo info : entries.values()) {
-                if (!screen.modid.equals(info.modid) || !isServerSetting(info.field) || !playing()) continue;
+            if (!playing()) return;
+            for (EntryInfo info : serverEntries(screen.modid)) {
                 ConfigEntryAccessor access = (ConfigEntryAccessor) info;
                 if (!canEdit(screen.modid, info.field)) resetEntry(info);
                 else if (access.rosettaConfig$value() == access.rosettaConfig$defaultValue()) {
@@ -365,7 +368,7 @@ public final class ConfigSync {
 
         public static void request(String id) {
             if (!playing()) return;
-            MidnightConfig config = configInstances.get(id);
+            MidnightConfig config = registeredConfig(id);
             if (config != null && !fields(config.configClass).isEmpty()) sendEdit(id, "");
         }
 
@@ -376,8 +379,8 @@ public final class ConfigSync {
         public static void save(String id) {
             JsonObject changes = new JsonObject();
             if (playing()) {
-                for (EntryInfo info : entries.values()) {
-                    if (!id.equals(info.modid) || !isServerSetting(info.field) || !canEdit(id, info.field)) continue;
+                for (EntryInfo info : serverEntries(id)) {
+                    if (!canEdit(id, info.field)) continue;
                     Object value = ((ConfigEntryAccessor) info).rosettaConfig$value();
                     if (!Objects.equals(value, read(info.field))) changes.add(info.fieldName, JSON.toJsonTree(value));
                 }

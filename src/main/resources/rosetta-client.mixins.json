@@ -8,6 +8,7 @@
     "BlendModeAccessor",
     "LegacyClientShutdownMixin",
     "LegacyCreativeTabMixin",
+    "LegacyCreativeSearchMixin",
     "AbstractTextureSamplerAccessor",
     "PictureInPictureRendererAccessor"
   ],

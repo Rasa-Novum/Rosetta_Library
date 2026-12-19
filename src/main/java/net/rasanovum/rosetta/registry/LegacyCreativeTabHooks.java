@@ -1,8 +1,7 @@
 package net.rasanovum.rosetta.registry;
 
 //? if <1.19.3 {
-/*import net.minecraft.core.NonNullList;
-import net.minecraft.world.item.CreativeModeTab;
+/*import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -16,11 +15,11 @@ public final class LegacyCreativeTabHooks {
 
     private LegacyCreativeTabHooks() {}
 
-    public static void register(CreativeModeTab tab, Consumer<ModRegistrar.CreativeTabOutput> callback) {
+    public static synchronized void register(CreativeModeTab tab, Consumer<ModRegistrar.CreativeTabOutput> callback) {
         CALLBACKS.computeIfAbsent(tab, ignored -> new ArrayList<>()).add(callback);
     }
 
-    public static void append(CreativeModeTab tab, NonNullList<ItemStack> stacks) {
+    public static void append(CreativeModeTab tab, List<ItemStack> stacks) {
         ModRegistrar.CreativeTabOutput output = stack -> {
             if (stacks.stream().noneMatch(existing -> ItemStack.matches(existing, stack))) {
                 stacks.add(stack);
