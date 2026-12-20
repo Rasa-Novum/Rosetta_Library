@@ -3,7 +3,7 @@
 Server-synchronized settings for MidnightLib. Handles sync between server and clients, restores previous local values upon leaving a server.
 
 ```text
-net.rasanovum.rosetta:rosetta-config-<minecraft>-<loader>:0.2.1
+net.rasanovum.rosetta:rosetta-config-<minecraft>-<loader>:0.2.2
 ```
 
 Requires core; MidnightLib is bundled by Config on every loader. Networking is optional and is not pulled in transitively. For `@ServerSetting` synchronization, include the matching `rosetta-networking` artifact explicitly on both the client and server. Without it, config entries are loaded, edited, and saved locally, and server synchronization is disabled. See [setup](../setup.md).
