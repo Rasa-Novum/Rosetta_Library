@@ -60,10 +60,11 @@ tasks.named<ProcessResources>("processResources") {
         }
     }
     val legacyCreativeTabs = prop("deps.minecraft") in setOf("1.18.2", "1.19.2")
+    val legacyBlendMode = prop("deps.minecraft") in setOf("1.18.2", "1.19.2", "1.20.1")
     filesMatching("rosetta-client.mixins.json") {
         filter { line: String ->
             when {
-                line.contains("BlendModeAccessor") && loader != "forge" -> null
+                line.contains("BlendModeAccessor") && !legacyBlendMode -> null
                 line.contains("LegacyClientShutdownMixin") && (loader != "forge" || prop("deps.minecraft") != "1.18.2") -> null
                 line.contains("LegacyCreative") && !legacyCreativeTabs -> null
                 line.contains("PictureInPictureRendererAccessor") && prop("deps.minecraft") != "26.3" -> null

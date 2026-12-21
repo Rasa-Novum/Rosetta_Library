@@ -9,7 +9,7 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
-//? if <=1.20.1 && forge {
+//? if <=1.20.1 {
 /*import com.mojang.blaze3d.shaders.BlendMode;
 import net.rasanovum.rosetta.mixin.client.BlendModeAccessor;
 *///?}
@@ -23,7 +23,7 @@ public final class LegacyRenderState {
         for (int i = 0; i < slots; i++) {
             textures[i] = RenderSystem.getShaderTexture(i);
         }
-        //? if <=1.20.1 && forge {
+        //? if <=1.20.1 {
         /*return new SavedShaderBindings(textures, RenderSystem.getShader(), BlendState.capture());
         *///?} else {
         return new SavedShaderBindings(textures, RenderSystem.getShader());
@@ -35,7 +35,7 @@ public final class LegacyRenderState {
         void close();
     }
 
-    //? if <=1.20.1 && forge {
+    //? if <=1.20.1 {
     /*private record SavedShaderBindings(int[] textures, ShaderInstance shader, BlendState blendState) implements ShaderBindings {
     *///?} else {
     private record SavedShaderBindings(int[] textures, ShaderInstance shader) implements ShaderBindings {
@@ -46,7 +46,7 @@ public final class LegacyRenderState {
                 RenderSystem.setShaderTexture(i, textures[i]);
             }
             RenderSystem.setShader(() -> shader);
-            //? if <=1.20.1 && forge {
+            //? if <=1.20.1 {
             /*blendState.restore();
             *///?}
         }
@@ -64,7 +64,7 @@ public final class LegacyRenderState {
 
     private record BlendState(boolean enabled, int rgbEquation, int alphaEquation,
                               int srcRGB, int dstRGB, int srcAlpha, int dstAlpha
-                              //? if <=1.20.1 && forge {
+                              //? if <=1.20.1 {
                               /*, BlendMode mode
                               *///?}
     ) {
@@ -73,23 +73,27 @@ public final class LegacyRenderState {
                     GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB), GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA),
                     GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB),
                     GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)
-                    //? if <=1.20.1 && forge {
+                    //? if <=1.20.1 {
                     /*, BlendModeAccessor.rosetta$getLastApplied()
                     *///?}
             );
         }
 
         void restore() {
-            GL20.glBlendEquationSeparate(rgbEquation, alphaEquation);
+            if (rgbEquation == alphaEquation) {
+                GlStateManager._blendEquation(rgbEquation);
+            } else {
+                GL20.glBlendEquationSeparate(rgbEquation, alphaEquation);
+            }
             GlStateManager._blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
             if (enabled) {
                 RenderSystem.enableBlend();
             } else {
                 RenderSystem.disableBlend();
             }
-            //? if <=1.20.1 && forge {
+            //? if <=1.20.1 {
             /*// The legacy shader cache must agree with the restored caller state, or
-            // position_tex can overwrite Forge's next multiplicative vignette blend.
+            // position_tex can overwrite the next multiplicative vignette blend.
             BlendModeAccessor.rosetta$setLastApplied(mode);
             *///?}
         }
