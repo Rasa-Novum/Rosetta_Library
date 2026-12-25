@@ -1,7 +1,21 @@
 package net.rasanovum.rosetta.client.gui;
 import net.minecraft.client.Minecraft;
-//? if <1.20
+//? if <26.1 {
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+//? if >=1.20 {
+import com.mojang.blaze3d.vertex.BufferBuilder;
+//? if >1.20.1
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
+//?}
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
+//?}
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -322,6 +336,80 @@ public class GuiCompat {
             resetShaderColor();
         }
         //?}
+    }
+
+    /**
+     * Draws a textured HUD overlay with smooth alpha blending without depth testing.
+     * Flushes prior GUI draws and submits directly on legacy pipelines so HUD batchers
+     * cannot discard low-alpha pixels or restore blend state prematurely.
+     */
+    public static void blitOverlay(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int width, int height, int color) {
+        if ((color >>> 24) == 0 || width <= 0 || height <= 0) return;
+
+        //? if >=26.1 {
+        /*blit(guiGraphics, texture, x, y, 0, 0, width, height, width, height, color);
+        *///?} else {
+        flush(guiGraphics);
+        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean writeDepth = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        boolean blendEnabled = GL11.glIsEnabled(GL11.GL_BLEND);
+        int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+        int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+        int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+        int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+        try {
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(
+                    GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                    GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            //? if >=1.20 {
+            float a = ((color >>> 24) & 0xFF) / 255.0f;
+            float r = ((color >>> 16) & 0xFF) / 255.0f;
+            float g = ((color >>> 8) & 0xFF) / 255.0f;
+            float b = (color & 0xFF) / 255.0f;
+            RenderSystem.setShader(GameRenderer::getPositionTexShader);
+            RenderSystem.setShaderTexture(0, texture);
+            RenderSystem.setShaderColor(r, g, b, a);
+            Matrix4f pose = guiGraphics.pose().last().pose();
+            //? if >1.20.1 {
+            BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            buffer.addVertex(pose, x, y + height, 0).setUv(0, 1);
+            buffer.addVertex(pose, x + width, y + height, 0).setUv(1, 1);
+            buffer.addVertex(pose, x + width, y, 0).setUv(1, 0);
+            buffer.addVertex(pose, x, y, 0).setUv(0, 0);
+            BufferUploader.drawWithShader(buffer.buildOrThrow());
+            //?} else {
+            /*Tesselator tesselator = Tesselator.getInstance();
+            BufferBuilder buffer = tesselator.getBuilder();
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+            buffer.vertex(pose, x, y + height, 0).uv(0, 1).endVertex();
+            buffer.vertex(pose, x + width, y + height, 0).uv(1, 1).endVertex();
+            buffer.vertex(pose, x + width, y, 0).uv(1, 0).endVertex();
+            buffer.vertex(pose, x, y, 0).uv(0, 0).endVertex();
+            tesselator.end();
+            *///?}
+            //?} else {
+            /*blit(guiGraphics, texture, x, y, 0, 0, width, height, width, height, color);
+            *///?}
+        } finally {
+            resetShaderColor();
+            GlStateManager._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+            if (blendEnabled) RenderSystem.enableBlend();
+            else RenderSystem.disableBlend();
+            RenderSystem.depthMask(writeDepth);
+            if (depth) RenderSystem.enableDepthTest();
+            else RenderSystem.disableDepthTest();
+        }
+        //?}
+    }
+
+    /** Draws a fullscreen smooth-alpha HUD overlay scaled to the current GUI viewport. */
+    public static void fullscreenOverlay(GuiGraphics guiGraphics, ResourceLocation texture, int color) {
+        if ((color >>> 24) == 0) return;
+        var window = Minecraft.getInstance().getWindow();
+        blitOverlay(guiGraphics, texture, 0, 0, window.getGuiScaledWidth(), window.getGuiScaledHeight(), color);
     }
 
     public static void renderTooltip(GuiGraphics guiGraphics, Font font, Component tooltip, int x, int y) {

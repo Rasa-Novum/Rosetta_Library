@@ -111,8 +111,12 @@ public final class FabricNetworkBackend implements NetworkBackend {
         private static <T extends RosettaPacket> void register(
                 CustomPacketPayload.Type<T> type, PacketDefinition<T> definition
         ) {
-            ClientPlayNetworking.registerGlobalReceiver(type, (packet, context) ->
-                    definition.clientboundHandler().handle(packet, context.player()));
+            ClientPlayNetworking.registerGlobalReceiver(type, (packet, context) -> {
+                var client = context.client();
+                if (client.level != null && client.player != null) {
+                    definition.clientboundHandler().handle(packet, client.player);
+                }
+            });
         }
 
         private static void send(RosettaPacket packet) {
