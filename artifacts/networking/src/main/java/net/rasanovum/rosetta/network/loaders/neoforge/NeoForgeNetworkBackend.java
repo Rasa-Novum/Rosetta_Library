@@ -66,8 +66,12 @@ public final class NeoForgeNetworkBackend implements NetworkBackend {
                 registrar.playToServer(payloadType, codec, (packet, context) -> context.enqueueWork(() ->
                         definition.serverboundHandler().handle(packet, (ServerPlayer) context.player())));
             } else {
-                registrar.playToClient(payloadType, codec, (packet, context) -> context.enqueueWork(() ->
-                        definition.clientboundHandler().handle(packet, context.player())));
+                registrar.playToClient(payloadType, codec, (packet, context) -> context.enqueueWork(() -> {
+                    var player = context.player();
+                    if (player != null && player.level() != null) {
+                        definition.clientboundHandler().handle(packet, player);
+                    }
+                }));
             }
         }
     }
