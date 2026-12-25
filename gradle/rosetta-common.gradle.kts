@@ -67,6 +67,7 @@ tasks.named<ProcessResources>("processResources") {
                 line.contains("BlendModeAccessor") && !legacyBlendMode -> null
                 line.contains("LegacyClientShutdownMixin") && (loader != "forge" || prop("deps.minecraft") != "1.18.2") -> null
                 line.contains("LegacyCreative") && !legacyCreativeTabs -> null
+                line.contains("CreativeModeTabsAccessor") && legacyCreativeTabs -> null
                 line.contains("PictureInPictureRendererAccessor") && prop("deps.minecraft") != "26.3" -> null
                 (line.contains("ClientInputAccessor") || line.contains("AbstractTextureSamplerAccessor")) && !prop("deps.minecraft").startsWith("26.") -> null
                 line.contains("rosetta.refmap.json") && loader != "forge" -> null

@@ -53,6 +53,8 @@ Use `handle.get()` wherever the registered value is needed. Calling it before th
 
 Creative-tab declarations are attached by the same single `register(RegistrationContext)` call. `add(handle)`, `add(BlockItemEntry)`, and `add(ItemLike)` cover ordinary entries. `addStack(key, supplier)` creates one dynamic stack per rebuild, while `addStacks(key, output -> ...)` can emit any number of configured variants. Entries appear in declaration order. Register all entries before attaching the registrar; duplicate entries and callback keys are rejected.
 
+When dynamic entries change, call `ClientCompat.refreshCreativeTabs(minecraft)` on the client thread. It returns true when it rebuilds tabs and search indexes. Before 1.19.3, tabs populate on demand and this call returns false.
+
 
 ## Custom statistics
 
@@ -79,6 +81,8 @@ boolean active = GameRuleCompat.get(server, enabled);
 ```
 
 ## Compatibility helpers
+
+`ItemCompat.copyCustomData` returns a detached tag, empty if absent. `setCustomData` copies its input and clears on null or empty, just like `clearCustomData`. These methods use the entire stack tag before 1.20.5 and only the custom-data component afterward. `hurtAndBreak` takes the entity and interaction hand.
 
 NBT, worlds, biomes, attributes, entities, GUI rendering, gamerules, and platform queries have helpers under `net.rasanovum.rosetta`. Browse the [source](../../src/main/java/net/rasanovum/rosetta) for available methods. Use Stonecutter for version-specific overrides, method signatures, and mixin targets.
 

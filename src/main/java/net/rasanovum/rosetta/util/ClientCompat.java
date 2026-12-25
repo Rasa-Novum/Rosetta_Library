@@ -11,10 +11,45 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+//? if >=1.19.3 {
+import net.minecraft.world.item.CreativeModeTabs;
+import net.rasanovum.rosetta.mixin.client.CreativeModeTabsAccessor;
+//?}
+//? if >=1.21 {
+import java.util.List;
+//?} else if >=1.19.3 {
+/*import net.minecraft.world.item.CreativeModeTab;
+*///?}
 
 /** Client-side helpers. */
 public final class ClientCompat {
     private ClientCompat() {}
+
+    /** Rebuilds cached tabs and their search indexes on the client thread. */
+    public static boolean refreshCreativeTabs(Minecraft minecraft) {
+        //? if <1.19.3 {
+        /*return false;
+        *///?} else {
+        var connection = minecraft.getConnection();
+        if (connection == null || minecraft.level == null) return false;
+
+        var registries = minecraft.level.registryAccess();
+        boolean operatorItems = minecraft.player != null && minecraft.player.canUseGameMasterBlocks()
+                && minecraft.options.operatorItemsTab().get();
+        CreativeModeTabsAccessor.rosetta$setCachedParameters(null);
+        if (!CreativeModeTabs.tryRebuildTabContents(connection.enabledFeatures(), operatorItems, registries)) return false;
+
+        //? if <1.21 {
+        /*CreativeModeTabs.allTabs().forEach(CreativeModeTab::rebuildSearchTree);
+        *///?} else {
+        var items = List.copyOf(CreativeModeTabs.searchTab().getSearchTabDisplayItems());
+        var searchTrees = connection.searchTrees();
+        searchTrees.updateCreativeTooltips(registries, items);
+        searchTrees.updateCreativeTags(items);
+        //?}
+        return true;
+        //?}
+    }
 
     public static boolean autoJump(Options options) {
         //? if <1.19 {

@@ -9,6 +9,7 @@
     "LegacyClientShutdownMixin",
     "LegacyCreativeTabMixin",
     "LegacyCreativeSearchMixin",
+    "CreativeModeTabsAccessor",
     "ClientInputAccessor",
     "AbstractTextureSamplerAccessor",
     "PictureInPictureRendererAccessor",
