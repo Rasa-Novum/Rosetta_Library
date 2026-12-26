@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Pages an ordered, VarInt-counted list using the same entry encoder as the packet. */
 public final class PacketPages {
     public static final int MAX_BYTES = 512 * 1024;
 
@@ -14,6 +13,7 @@ public final class PacketPages {
         if (maxCount < 1 || headerBytes < 0 || headerBytes >= MAX_BYTES - 5) {
             throw new IllegalArgumentException("Invalid packet header size or page count limit");
         }
+        // Reserve five bytes for the largest possible VarInt entry count.
         int available = MAX_BYTES - headerBytes - 5;
         return PacketBuffers.withBuffer(available, scratch -> {
             List<List<T>> pages = new ArrayList<>();

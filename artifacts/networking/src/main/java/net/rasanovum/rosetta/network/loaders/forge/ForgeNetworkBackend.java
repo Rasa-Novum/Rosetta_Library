@@ -44,7 +44,7 @@ public final class ForgeNetworkBackend implements NetworkBackend {
                     () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
             namespaces.add(namespace);
         }
-        // Forge scopes its byte-sized discriminator to a channel. The packet ID names that channel.
+        // Forge scopes its one-byte discriminator to a channel, so each packet can reuse zero.
         SimpleChannel channel = NetworkRegistry.newSimpleChannel(
                 packetChannelId(definition.id()), () -> PROTOCOL, OPTIONAL_PACKET, OPTIONAL_PACKET);
         channel.messageBuilder(definition.type(), 0, direction)

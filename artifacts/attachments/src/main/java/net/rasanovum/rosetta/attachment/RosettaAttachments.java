@@ -9,7 +9,6 @@ import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 
-/** Creates persistent, loader-native attachment keys. */
 public final class RosettaAttachments {
     private RosettaAttachments() {}
 
@@ -63,7 +62,6 @@ public final class RosettaAttachments {
             return new PlayerAttachmentKey<>(namespace, RosettaAttachments.path(path), copyOnRespawn, factory, codec);
         }
     }
-    /** Chunk keys work for both proto-chunks and fully generated chunks. */
     public record ChunkAttachments(String namespace) {
         public <T> ChunkAttachmentKey<T> persistent(String path, Supplier<T> factory, Codec<T> codec) {
             return new ChunkAttachmentKey<>(namespace, RosettaAttachments.path(path), factory, codec);

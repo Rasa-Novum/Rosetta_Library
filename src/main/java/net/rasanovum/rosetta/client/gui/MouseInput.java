@@ -6,7 +6,6 @@ import net.rasanovum.rosetta.util.ClientCompat;
 /*import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 
-/** A mouse event with stable button indices; forwarding retains the original native event. */
 public final class MouseInput {
     private final double x;
     private final double y;

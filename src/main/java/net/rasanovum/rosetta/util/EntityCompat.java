@@ -19,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.rasanovum.rosetta.Rosetta;
 
-/** Player and entity helpers. */
 public final class EntityCompat {
     private EntityCompat() {}
 
@@ -124,6 +123,7 @@ public final class EntityCompat {
         //?}
     }
 
+    // Keep the void descriptor for mods compiled before tryTeleportTo was added.
     public static void teleportTo(Entity entity, ServerLevel level, double x, double y, double z, float yRot, float xRot) {
         tryTeleportTo(entity, level, x, y, z, yRot, xRot);
     }
@@ -133,6 +133,7 @@ public final class EntityCompat {
         //? if >=26.1 {
         /*return entity.teleportTo(level, x, y, z, Set.of(), yRot, xRot, false);
         *///?}
+        // Before 1.19.3, non-player entities need a replacement when crossing dimensions.
         //? if <1.19.3 {
         /*if (entity instanceof ServerPlayer player) {
             player.teleportTo(level, x, y, z, yRot, xRot);

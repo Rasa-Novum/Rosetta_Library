@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.rasanovum.rosetta.event.ServerHooks;
 import net.rasanovum.rosetta.util.EntityCompat;
 
-/** Server-thread gate for client-requested full snapshots. Server-initiated sends bypass it. */
+/** Reuse each instance across requests because its server hooks stay registered. */
 public final class SyncRequests<T> implements ServerHooks.Callbacks {
     private static final int COOLDOWN = 100;
     private final Map<UUID, Window<T>> windows = new HashMap<>();

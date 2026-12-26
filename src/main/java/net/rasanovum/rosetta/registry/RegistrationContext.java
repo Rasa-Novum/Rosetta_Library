@@ -8,7 +8,6 @@ import java.util.Objects;
 /*import net.neoforged.bus.api.IEventBus;
 *///?}
 
-/** Loader-specific input needed when a {@link ModRegistrar} is attached. */
 public final class RegistrationContext {
     //? if forge || neoforge {
     /*private final IEventBus eventBus;

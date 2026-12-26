@@ -34,10 +34,7 @@ public final class LevelAttachmentKey<T> extends AttachmentKey<ServerLevel, T> {
         return this;
     }
 
-    /**
-     * Opts this level attachment into custom server-to-client sync (such as chunked snapshots and deltas)
-     * while reusing Rosetta's dimension-change handshake, disconnect cleanup, and client revision tracking.
-     */
+    /** Rosetta requests snapshots and clears the cache. The caller sends snapshots and deltas. */
     public LevelAttachmentKey<T> customSynced(
             Consumer<T> clearClient, BiConsumer<ServerLevel, ServerPlayer> syncToPlayer) {
         if (isSynced() || customSync != null) {
@@ -135,6 +132,7 @@ public final class LevelAttachmentKey<T> extends AttachmentKey<ServerLevel, T> {
         }
 
         boolean applyDelta(ResourceKey<Level> dimension, Consumer<T> mutator) {
+            // Ignore deltas until a snapshot establishes the current dimension.
             if (!Objects.equals(clientDimension, dimension)) {
                 return false;
             }

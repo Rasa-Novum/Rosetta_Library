@@ -12,7 +12,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.entity.EquipmentSlot;
 //?}
 
-/** Item stack data and durability helpers. */
 public final class ItemCompat {
     private ItemCompat() {}
 

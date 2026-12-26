@@ -14,7 +14,6 @@ import org.lwjgl.system.MemoryStack;
 import net.rasanovum.rosetta.mixin.client.BlendModeAccessor;
 *///?}
 
-/** Explicit state scopes for immediate legacy rendering. Callers own their buffers and targets. */
 public final class LegacyRenderState {
     private LegacyRenderState() {}
 
@@ -52,7 +51,7 @@ public final class LegacyRenderState {
         }
     }
 
-    /** Set a shader texture, including slots not populated by 1.18.2's immediate uploader. */
+    /** The 1.18.2 immediate uploader leaves some texture slots unset. */
     public static void setShaderTexture(int slot, int texture) {
         RenderSystem.setShaderTexture(slot, texture);
         //? if <1.19 {
@@ -92,8 +91,7 @@ public final class LegacyRenderState {
                 RenderSystem.disableBlend();
             }
             //? if <=1.20.1 {
-            /*// The legacy shader cache must agree with the restored caller state, or
-            // position_tex can overwrite the next multiplicative vignette blend.
+            /*// Restore the blend cache too, or position_tex can override the next vignette blend.
             BlendModeAccessor.rosetta$setLastApplied(mode);
             *///?}
         }

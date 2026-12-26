@@ -1,88 +1,38 @@
 # Networking
 
-`rosetta-networking` requires core. See [setup](../setup.md).
+[Install](../setup.md) `rosetta-networking` with core. The module also enables [permission sync](../core/README.md#permissions).
 
+## Packet registration
 
-Declare packets in common code. Rosetta handles registration and transport for each loader.
-
-Installing this module also enables opt-in [permission synchronization](../core/README.md#permissions)
-for permission nodes registered with `.synced()`.
-
-## Define a packet
-
-A packet implements `RosettaPacket`. The packet may be a record and does not need to expose loader-specific payload types or codecs.
+Implement `RosettaPacket.write(FriendlyByteBuf)` and read fields in the same order with the same limits. Use a distinct class and ID per packet. In `ExamplePackets`, declare a shared channel and register both directions.
 
 ```java
-package net.example.network;
+static final RosettaNetwork.Channel CHANNEL = RosettaNetwork.channel("example_mod");
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
-import net.rasanovum.rosetta.network.RosettaPacket;
-
-public record RenameRequestC2S(String name) implements RosettaPacket {
-    public RenameRequestC2S(FriendlyByteBuf buffer) {
-        this(buffer.readUtf(64));
-    }
-
-    @Override
-    public void write(FriendlyByteBuf buffer) {
-        buffer.writeUtf(name, 64);
-    }
-
-    public static void handle(RenameRequestC2S packet, ServerPlayer sender) {
-        // This packet is serverbound, so validate the request and modify server state here.
-    }
+static void registerPackets() {
+    CHANNEL.serverbound("rename", RenameC2S.class, RenameC2S::new, RenameC2S::handle);
+    CHANNEL.clientbound("result", ResultS2C.class, ResultS2C::new);
 }
 ```
 
-Readers and `RosettaPacket.write` use `FriendlyByteBuf` on every target. Serverbound handlers receive a `ServerPlayer`, clientbound handlers receive a `Player`.
-
-## Register packets
-
-Create one channel for the consuming mod and register each packet direction explicitly:
+Call `registerPackets()` during common initialization. Bind the handler during client initialization so a dedicated server never loads the client class.
 
 ```java
-package net.example.network;
-
-import net.rasanovum.rosetta.network.RosettaNetwork;
-
-public final class ExamplePackets {
-    private static final RosettaNetwork.Channel CHANNEL =
-            RosettaNetwork.channel("example_mod");
-
-    private ExamplePackets() {}
-
-    public static void register() {
-        CHANNEL.serverbound(
-                "rename_request",
-                RenameRequestC2S.class,
-                RenameRequestC2S::new,
-                RenameRequestC2S::handle
-        );
-
-        CHANNEL.clientbound(
-                "rename_result",
-                RenameResultS2C.class,
-                RenameResultS2C::new,
-                RenameResultS2C::handle
-        );
-    }
-}
+ExamplePackets.CHANNEL.clientHandler(ResultS2C.class, ClientPackets::handleResult);
 ```
 
-Call `ExamplePackets.register()` during the consuming mod's initialization.
+`Channel.clientbound(id, type, reader)` looks up the handler by packet class at delivery. Packets without a handler are ignored. Register once with `Channel.clientHandler(type, handler)` or use the four-argument `clientbound` overload for a handler safe to load on both sides. Duplicate handlers throw.
 
+| Direction | Send | Handler arguments |
+| --- | --- | --- |
+| To server | `RosettaNetwork.sendToServer(packet)` | Packet and `ServerPlayer` sender. Validate the request before changing state. |
+| To client | `RosettaNetwork.sendToPlayer(packet, player)` | Packet and local `Player` |
 
-## Send packets
+## Paging and buffers
 
-Send a client-to-server packet from client code:
+- `PacketPages.split(entries, headerBytes, maxCount, writer)` measures entries with your packet writer. Each page fits 512 KiB including the header and five bytes reserved for the VarInt count. A single oversized entry throws. Pages are ordered views of the input list. Empty input yields one empty page.
+- `PacketBuffers.encodedSize(limit, writer)` measures bytes. `encode(limit, writer)` returns a byte array and `decode(bytes, reader)` reads it. Use `withBuffer(limit, action)` for scratch space. Buffers expire when the callback returns.
 
-```java
-RosettaNetwork.sendToServer(new RenameRequestC2S("New name"));
-```
+## Snapshot requests
 
-Send a server-to-client packet to a specific player:
-
-```java
-RosettaNetwork.sendToPlayer(new RenameResultS2C(true), serverPlayer);
-```
+Create one `SyncRequests<T>(combine, send)` per snapshot service. Call `request(value, player)` on the server thread. The first request sends immediately. Requests during the next 100 ticks merge into one pending send per player. Leaving, changing dimension or stopping the server clears pending work.

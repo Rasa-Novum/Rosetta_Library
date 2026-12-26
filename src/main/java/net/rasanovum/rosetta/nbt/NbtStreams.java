@@ -16,13 +16,12 @@ import net.minecraft.nbt.StreamTagVisitor;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Streaming NBT readers and version-independent binary disk compounds. */
 public final class NbtStreams {
     private static final byte[] ROOT = {Tag.TAG_COMPOUND, 0, 0};
 
     private NbtStreams() {}
 
-    /** Write a compound with an empty root name, independent of the current network protocol. */
+    /** Disk NBT keeps the empty root name even when packet NBT omits it. */
     public static void writeCompound(FriendlyByteBuf buffer, CompoundTag tag) {
         try {
             NbtIo.write(tag, new ByteBufOutputStream(buffer));
@@ -31,7 +30,7 @@ public final class NbtStreams {
         }
     }
 
-    /** Read from a caller-owned buffer. Frame legacy records separately to disambiguate an empty nameless root. */
+    /** Isolate each legacy record so an empty nameless compound cannot consume the next record. */
     public static CompoundTag readCompound(FriendlyByteBuf buffer, long maxBytes, boolean allowLegacy) {
         int start = buffer.readerIndex();
         int length = buffer.readableBytes();
@@ -45,13 +44,12 @@ public final class NbtStreams {
         if (!allowLegacy || (length > 2 && buffer.getByte(start + 1) == 0)) {
             throw new IllegalArgumentException("Expected empty NBT root name");
         }
-        // Supply just the missing name without copying or modifying the record.
+        // Prepend the missing name without copying the payload.
         buffer.skipBytes(1);
         return readCompound(new DataInputStream(new SequenceInputStream(
                 new ByteArrayInputStream(ROOT), new ByteBufInputStream(buffer, limit - 1))), maxBytes);
     }
 
-    /** Read standard named NBT from an existing stream with Minecraft allocation accounting. */
     public static CompoundTag readCompound(DataInput input, long maxBytes) {
         try {
             //? if >1.20.1 {
@@ -64,10 +62,7 @@ public final class NbtStreams {
         }
     }
 
-    /**
-     * Reads compressed NBT into a visitor. Older Minecraft parsers do not expose an accounting overload;
-     * callers must still bound their source before calling this method when that matters.
-     */
+    /** Before 1.20.2 neither visitor overload enforces maxBytes. Bound the input separately. */
     public static void parseCompressed(Path path, StreamTagVisitor visitor, long maxBytes) throws IOException {
         //? if >=1.20.2 {
         NbtIo.parseCompressed(path, visitor, NbtAccounter.create(maxBytes));
@@ -76,9 +71,6 @@ public final class NbtStreams {
         *///?}
     }
 
-    /**
-     * Reads uncompressed NBT into a visitor. Older Minecraft parsers do not expose an accounting overload.
-     */
     public static void parse(DataInput input, StreamTagVisitor visitor, long maxBytes) throws IOException {
         //? if >1.20.1 {
         NbtIo.parse(input, visitor, NbtAccounter.create(maxBytes));

@@ -1,99 +1,35 @@
 # Attachments
 
-`rosetta-attachments` requires core. See [setup](../setup.md).
-
-
-Rosetta attachments provide persistent values on levels, entities, players, chunks, and block entities. Fabric and NeoForge use their native attachment facilities. On Forge 1.20.1, Rosetta stores the same codec-backed values as ordinary NBT through Forge's standard save/load hooks.
-
-## Define an attachment value
+[Install](../setup.md) `rosetta-attachments` with core and [networking](../networking/README.md). Register keys during common initialization.
 
 ```java
-package net.example.data;
-
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-
-public record VisitData(int visits, String lastDestination) {
-    public static final Codec<VisitData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("visits").forGetter(VisitData::visits),
-            Codec.STRING.fieldOf("last_destination").forGetter(VisitData::lastDestination)
-    ).apply(instance, VisitData::new));
-
-    public static VisitData empty() {
-        return new VisitData(0, "");
-    }
-}
+static final LevelAttachmentKey<Integer> VISITS = RosettaAttachments.level("example_mod")
+        .persistent("visits", () -> 0, Codec.INT)
+        .synced();
 ```
 
-## Register an attachment
+## Storage
 
-```java
-import net.rasanovum.rosetta.attachment.LevelAttachmentKey;
-import net.rasanovum.rosetta.attachment.RosettaAttachments;
+Choose `RosettaAttachments.level`, `player`, `entity`, `chunk` or `blockEntity`. Chunk keys accept proto-chunks and generated chunks. Player data survives respawn by default. Use `persistent(path, false, factory, codec)` to opt out.
 
-public static final LevelAttachmentKey<VisitData> VISITS =
-        RosettaAttachments.level("example_mod").persistent(
-                "visits",
-                VisitData::empty,
-                VisitData.CODEC
-        );
-```
+| Operation | Effect |
+| --- | --- |
+| `find(owner)` | Read without creating a value. |
+| `getOrCreate(owner)` | Install the default if absent. |
+| `set(owner, value)` / `remove(owner)` | Replace or remove the value and notify clients if synced. |
+| `markDirty(owner)` | Persist and sync an in-place change. |
+| `RosettaAttachments.nbtCodec(factory, save, load)` | Adapt existing compound save and load methods to a codec. |
 
-Available holder builders are:
+## Client sync
 
-```java
-RosettaAttachments.level("example_mod");
-RosettaAttachments.entity("example_mod");
-RosettaAttachments.player("example_mod");
-RosettaAttachments.chunk("example_mod");
-RosettaAttachments.blockEntity("example_mod");
-```
+`synced()` uses the persistence codec. `synced(writer, reader)` supplies a separate wire format. Both limit each encoded value to 256 KiB. Read the client copy with `findClient(owner)`, which can be empty before the first update.
 
-Chunk attachments use `ChunkAccess`, so the same key works with proto-chunks and fully generated chunks.
+Level updates go to players in that dimension. Player updates go to the owner. Chunk, block entity and entity updates go to chunk watchers. Clients discard entity updates outside tracking range. Use `sync(owner)` to resend or `syncTo(owner, player)` for one recipient.
 
-Player attachments copy their value when a player is recreated after death by default. Disable that behavior when declaring the key:
+Rosetta clears cached values on disconnect or level replacement. A same-level respawn refreshes player data without clearing level data. Chunk unload and entity untracking evict their cached values.
 
-```java
-PlayerAttachmentKey<VisitData> TEMPORARY =
-        RosettaAttachments.player("example_mod").persistent(
-                "temporary_visits",
-                false,
-                VisitData::empty,
-                VisitData.CODEC
-        );
-```
+## Custom level snapshots
 
-## Read and modify attachments
+Use `LevelAttachmentKey.customSynced(clearClient, syncToPlayer)` for paged snapshots or deltas. Rosetta requests the initial snapshot and clears the client copy. Your packets carry the data.
 
-`find` returns an empty `Optional` when no value has been attached:
-
-```java
-Optional<VisitData> existing = VISITS.find(serverLevel);
-```
-
-`getOrCreate` installs the declared default when no value exists:
-
-```java
-VisitData current = VISITS.getOrCreate(serverLevel);
-```
-
-Prefer immutable attachment values and replace them through `set`:
-
-```java
-VisitData current = VISITS.getOrCreate(serverLevel);
-VISITS.set(serverLevel, new VisitData(current.visits() + 1, "spawn"));
-```
-
-Remove a value and restore the absent state with:
-
-```java
-VISITS.remove(serverLevel);
-```
-
-Mutable values are supported, but the loader cannot observe an in-place change. Call `markDirty` after mutation so the value is persisted:
-
-```java
-MutableGraph graph = GRAPH.getOrCreate(serverLevel);
-graph.addNode(node);
-GRAPH.markDirty(serverLevel);
-```
+Apply snapshots with `applyClientSnapshot(dimension, mutator)`. `applyClientDelta(dimension, mutator)` returns false until a snapshot establishes that dimension. Read `client()` and use `clientRevision()` to detect updates or resets.

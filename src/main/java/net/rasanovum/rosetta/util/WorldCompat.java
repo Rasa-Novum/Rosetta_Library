@@ -1,6 +1,5 @@
 package net.rasanovum.rosetta.util;
 
-/** World and chunk helpers. */
 public final class WorldCompat {
     private WorldCompat() {}
 

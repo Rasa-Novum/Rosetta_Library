@@ -57,7 +57,7 @@ public abstract class ConfigScreenMixin {
         ConfigSync.ClientSync.permissions((MidnightConfigScreen) (Object) this);
     }
 
-    // Lambda names vary between MidnightLib releases; match the save call itself.
+    // Target the save call because MidnightLib changes lambda names between releases.
     @Redirect(method = "*", at = @At(value = "INVOKE",
             target = "Leu/midnightdust/lib/config/MidnightConfig;write(Ljava/lang/String;)V"))
     private void rosettaConfig$save(String id) {

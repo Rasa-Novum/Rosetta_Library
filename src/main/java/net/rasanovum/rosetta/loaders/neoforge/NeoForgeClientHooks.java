@@ -37,7 +37,7 @@ public final class NeoForgeClientHooks {
         });
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::gameStopping);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::renderHud);
-        // 26.3 translucent stages run inside an active render pass; overlays upload at AfterLevel.
+        // In 26.3 the translucent pass is still open, so defer uploads until AfterLevel.
         //? if >=26.3
         /^NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent.AfterLevel renderEvent) -> renderWorldModern(renderEvent));^/
         //? if >=26.1 && <26.3

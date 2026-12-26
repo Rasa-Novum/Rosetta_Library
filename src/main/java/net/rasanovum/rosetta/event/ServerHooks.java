@@ -16,7 +16,6 @@ import net.rasanovum.rosetta.Rosetta;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Loader-neutral server lifecycle hooks. Register callbacks during mod initialization. */
 public final class ServerHooks {
     private static final List<Callbacks> CALLBACKS = new CopyOnWriteArrayList<>();
 

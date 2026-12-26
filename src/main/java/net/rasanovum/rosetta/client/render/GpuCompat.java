@@ -36,7 +36,6 @@ import java.util.function.Supplier;
 
 *///?}
 
-/** GPU API compatibility. Callers retain resource ownership and render-pass lifetime. */
 public final class GpuCompat {
     private GpuCompat() {}
 

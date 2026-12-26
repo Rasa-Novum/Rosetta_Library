@@ -73,7 +73,7 @@ public final class ForgeAttachmentBackend<O, T> implements AttachmentBackend<O, 
         Provider provider = new Provider(event.getObject());
         event.addCapability(PROVIDER_ID, provider);
         event.addListener(provider::invalidate);
-        // The weak map retains populated stores through capability invalidation for PlayerEvent.Clone.
+        // PlayerEvent.Clone still needs the old store after Forge invalidates the capability.
     }
 
     private static Object storageOwner(Object owner) {
@@ -120,7 +120,7 @@ public final class ForgeAttachmentBackend<O, T> implements AttachmentBackend<O, 
         }
     }
 
-    // ServerStoppingEvent precedes the final level save. Keep player stores for PlayerEvent.Clone.
+    // ServerStoppingEvent runs too early, before the final level save.
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
         synchronized (STORES) {
@@ -187,7 +187,7 @@ public final class ForgeAttachmentBackend<O, T> implements AttachmentBackend<O, 
                     if (!death || definition.copyOnRespawn()) encode(result, definition, value);
                 });
             }
-            // Keep data for unknown definitions and values that could not be decoded.
+            // Round-trip unknown or unreadable values so a missing codec cannot erase saved data.
             if (unread != null) {
                 for (String id : unread.getAllKeys()) {
                     Definition<?> definition = DEFINITIONS.get(id);

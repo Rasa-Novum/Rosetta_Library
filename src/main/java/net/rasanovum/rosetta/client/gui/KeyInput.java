@@ -8,7 +8,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 //?}
 
-/** Forwarding retains the original key event, including platform-specific modifiers. */
 public final class KeyInput {
     //? if >=26.1 {
     /*private final KeyEvent event;

@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 public final class TextCompat {
     private TextCompat() {}
 
-    /** Returns the translation key of the component itself, or null for other text. */
+    /** Only the root component counts. Literal text returns null. */
     public static @Nullable String translationKey(Component component) {
         //? if <1.19 {
         /*return component instanceof TranslatableComponent text ? text.getKey() : null;

@@ -26,7 +26,6 @@ import net.minecraft.world.level.levelgen.RandomState;
 import java.util.List;
 import java.util.Optional;
 
-/** Biome sampling helpers. */
 public final class BiomeCompat {
     private BiomeCompat() {}
 
@@ -62,7 +61,7 @@ public final class BiomeCompat {
         Holder<Biome> getNoiseBiome(int x, int y, int z);
     }
 
-    /** Coordinates are in quart-biome units. Reuse the resolver for repeated samples. */
+    /** Coordinates are in quart-biome units. */
     public static Sampler resolver(BiomeSource source,
             Climate.Sampler sampler) {
         //? if >=26.3 {

@@ -6,7 +6,6 @@ import net.minecraft.network.chat.Component;
 *///?}
 import java.util.function.BooleanSupplier;
 
-/** Opt-in vanilla adapter with stable subclass hooks. */
 public abstract class CompatScreen extends net.minecraft.client.gui.screens.Screen {
     protected CompatScreen(Component title) { super(title); }
 

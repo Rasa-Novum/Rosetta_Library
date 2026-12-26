@@ -16,7 +16,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 //?}
 
-/** Filtering and addressing for uploaded textures. */
 public final class TextureCompat {
     private TextureCompat() {}
 

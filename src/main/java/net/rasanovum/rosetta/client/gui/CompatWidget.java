@@ -9,7 +9,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 //?}
 import java.util.function.BooleanSupplier;
 
-/** Opt-in vanilla adapter with stable subclass hooks. */
 public abstract class CompatWidget extends AbstractWidget {
     protected CompatWidget(int x, int y, int width, int height, Component text) { super(x, y, width, height, text); }
 

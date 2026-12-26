@@ -13,7 +13,6 @@ import org.slf4j.LoggerFactory;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Registry and lifecycle service for explicitly registered asset channels. */
 public final class AssetChannels {
     static final Logger LOGGER = LoggerFactory.getLogger("Runeweaver/Rosetta Assets");
     private static final Map<Identifier, AssetChannel> CHANNELS = new ConcurrentHashMap<>();

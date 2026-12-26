@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-/** Packet registration and transport. */
 public final class RosettaNetwork {
     private static final Map<Class<?>, ClientboundHandler<?>> CLIENT_HANDLERS = new ConcurrentHashMap<>();
 
@@ -40,6 +39,7 @@ public final class RosettaNetwork {
 
     @SuppressWarnings("unchecked")
     private static <T extends RosettaPacket> ClientboundHandler<T> dispatchClientbound(Class<T> type) {
+        // Client setup can bind the handler after common code registers the packet.
         return (packet, player) -> {
             ClientboundHandler<T> handler = (ClientboundHandler<T>) CLIENT_HANDLERS.get(type);
             if (handler != null) handler.handle(packet, player);

@@ -1,15 +1,13 @@
 # Shaders
 
-
-Apply `net.rasanovum.rosetta.shaders` to target projects after resolving their properties. See [plugin setup](README.md).
+After [plugin setup](README.md), apply the plugin once `deps.minecraft` is available. Set `rosetta.shaders.minecraft` first to override the version.
 
 ```kotlin
 extra["rosetta.shaders.manifest"] = "shaders.json"
-extra["rosetta.shaders.minecraft"] = project.property("deps.minecraft").toString()
 apply(plugin = "net.rasanovum.rosetta.shaders")
 ```
 
-The explicit Minecraft property is optional when deps.minecraft already contains the resolved version. A manifest is relative to the consumer root and declares sourceDirectory (also root-relative) plus shader paths relative to that resource directory:
+Resolve the manifest and `sourceDirectory` from the repository root. Shader paths start at `sourceDirectory`.
 
 ```json
 {
@@ -24,8 +22,8 @@ The explicit Minecraft property is optional when deps.minecraft already contains
 }
 ```
 
-For custom vertex/fragment pairs, set vertexShader on the fragment entry to the vertex resource path. Location/type pairs are checked between stages. Shader declarations remain explicit; the plugin does not infer locations from variable names. It supports the scalar/vector in/out declarations used by these shaders, including flat qualifiers.
+`generateRosettaShaders` writes replacements under `build/generated/rosetta-shaders`. Checked-in shaders stay unchanged.
 
-The generated resources task tracks its inputs, writes under build/generated/rosetta-shaders, and replaces selected original resources even when Stonecutter has relocated them. It does not edit checked-in sources. 26.3 processing adds explicit locations and the separate shader objects extension, expands relative moj_import includes, converts namespaced imports to include, and optionally updates the known vanilla DynamicTransforms block layout. Missing/duplicate locations, mismatched stages, cyclic includes, and escaping includes fail the build. Earlier targets retain their GLSL content. Line endings are normalized to the host platform.
-
-Legacy shader entries can set legacyOnly to true (pre-26). Set rosetta.shaders.legacyNamespace on the target to namespace their quoted imports where required by Forge. Modern pipeline resources remain unaffected by that legacy setting.
+- On 26.3+, declare locations for each input and output. The plugin expands relative imports, converts namespaced imports, adds the separate shader objects extension and optionally rewrites `DynamicTransforms`.
+- Set `vertexShader` on a fragment entry to check its input locations and types against a listed vertex shader. Missing or duplicate locations and mismatched stages fail the build.
+- `legacyOnly` entries apply before 26.1. Forge can qualify quoted imports with `rosetta.shaders.legacyNamespace`. Minecraft 1.18.2 expands relative imports directly.

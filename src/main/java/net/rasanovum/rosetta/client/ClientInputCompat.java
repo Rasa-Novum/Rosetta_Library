@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec2;
 import net.rasanovum.rosetta.mixin.client.ClientInputAccessor;
 *///?}
 
-/** Movement axes after vanilla input processing. Positive values mean forward and left. */
+/** Positive movement points forward and left. */
 public final class ClientInputCompat {
     private ClientInputCompat() {}
 
@@ -35,7 +35,7 @@ public final class ClientInputCompat {
         //?}
     }
 
-    /** Replace the axes and buttons. Legacy input has no sprint button, so set the player state directly. */
+    /** Legacy input lacks a sprint flag, so set it on the player. */
     public static void set(LocalPlayer player, float forward, float left, boolean jump, boolean crouch, boolean sprint) {
         var input = player.input;
         //? if >=26.1 {
@@ -52,7 +52,7 @@ public final class ClientInputCompat {
         setAxes(player, forward, left);
     }
 
-    /** Scale existing impulses without changing button state or normalizing a second time. */
+    /** Scaling preserves button state and skips a second normalization. */
     public static void scale(LocalPlayer player, float forwardScale, float leftScale) {
         setAxes(player, forward(player) * forwardScale, left(player) * leftScale);
     }

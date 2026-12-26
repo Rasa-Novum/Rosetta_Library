@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.system.MemoryStack;
 //?}
 
-/** Native RGBA cursors. Create, select, and destroy on the client thread. */
+/** Create, select and destroy native cursors on the client thread. */
 public final class CursorCompat {
     private CursorCompat() {}
 

@@ -14,9 +14,7 @@ import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.Minecraft;
 //?}
 
-/** Immediate overlays. Owns staged storage on 26.2; borrows vanilla's buffer source on older versions.
- * All operations run on the render thread. close releases storage; the adapter can be reused after reconnect.
- */
+/** Vanilla owns the buffers before 26.2. From 26.2 on, close the staged buffer on the render thread. */
 public final class GeometryBuffers implements AutoCloseable {
     private final String label;
     //? if >=26.2 {

@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** One complete server-owned snapshot for one registered asset channel. */
 public record AssetSnapshotS2C(Identifier channel, List<Asset> assets) implements RosettaPacket {
     static final int MAX_WIRE_ASSET_BYTES = 16 * 1024 * 1024;
     static final int MAX_WIRE_ASSETS = 4096;

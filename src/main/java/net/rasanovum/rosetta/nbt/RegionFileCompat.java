@@ -9,7 +9,6 @@ import net.minecraft.world.level.chunk.storage.RegionFile;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 //?}
 
-/** Region-file construction across the storage metadata API change. */
 public final class RegionFileCompat {
     private RegionFileCompat() {}
 

@@ -4,7 +4,7 @@ import net.minecraft.resources.Identifier;
 
 import java.util.Objects;
 
-@SuppressWarnings("ClassCanBeRecord") // NO IT CANNOT
+@SuppressWarnings("ClassCanBeRecord")
 public final class Index implements Comparable<Index> {
 
     private final Identifier id;

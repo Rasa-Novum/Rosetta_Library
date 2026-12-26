@@ -21,11 +21,10 @@ import java.util.List;
 /*import net.minecraft.world.item.CreativeModeTab;
 *///?}
 
-/** Client-side helpers. */
 public final class ClientCompat {
     private ClientCompat() {}
 
-    /** Rebuilds cached tabs and their search indexes on the client thread. */
+    /** Before 1.19.3 tabs populate on demand, so there is no cache to refresh. */
     public static boolean refreshCreativeTabs(Minecraft minecraft) {
         //? if <1.19.3 {
         /*return false;
@@ -139,11 +138,10 @@ public final class ClientCompat {
         //?}
     }
 
-    /** Releases a registered texture on the render thread. */
     public static void releaseTexture(TextureManager manager, ResourceLocation id) {
         //? if <1.20 {
         /*var texture = manager.getTexture(id, null);
-        // Legacy release deletes the GL ID only. setPixels closes and detaches the old image.
+        // Forge 1.18.2 and 1.19.2 release only the GL ID. setPixels(null) also closes the image.
         if (texture instanceof DynamicTexture dynamic) dynamic.setPixels(null);
         *///?}
         manager.release(id);
@@ -175,7 +173,7 @@ public final class ClientCompat {
         //?}
     }
 
-    /** Stable mouse indices: left 0, right 1, middle 2, then additional buttons. */
+    /** Mouse buttons use 0 for left, 1 for right and 2 for middle. */
     public static int mouseButtonIndex(int nativeButton) {
         //? if >=26.3 {
         /*return switch (nativeButton) {

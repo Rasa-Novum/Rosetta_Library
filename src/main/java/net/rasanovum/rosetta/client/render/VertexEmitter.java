@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
-/** Emits textured and line vertices with explicit normals across Minecraft versions. */
 public final class VertexEmitter {
     private static final int FULL_BRIGHT = 0xF000F0;
 

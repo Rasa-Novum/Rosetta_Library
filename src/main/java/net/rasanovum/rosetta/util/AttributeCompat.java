@@ -11,7 +11,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
-/** Attribute modifier helpers. */
 public final class AttributeCompat {
     //? if >=1.21 {
     private static final Map<String, ResourceLocation> MODIFIER_IDS = new ConcurrentHashMap<>();

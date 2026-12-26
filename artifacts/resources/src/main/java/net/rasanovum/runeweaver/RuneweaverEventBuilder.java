@@ -40,12 +40,12 @@ public class RuneweaverEventBuilder<T> {
         return this;
     }
 
-    /** Matches all ordinals of a resource ID supplied without the codec extension. */
+    /** Omit the codec extension to match every ordinal of this resource. */
     public RuneweaverEventBuilder<T> setResourceId(Identifier id) {
         return setResourcePredicate(new ExactResource(Objects.requireNonNull(id, "id")));
     }
 
-    /** Matches a full filename, including its extension. Use a side-effect-free predicate. */
+    /** The predicate sees the full filename and may run more than once. */
     public RuneweaverEventBuilder<T> setResourceFilePredicate(Predicate<Identifier> predicate) {
         this.filePredicate = Objects.requireNonNull(predicate, "predicate");
         this.resourcePredicate = null;

@@ -1,38 +1,17 @@
 # Local dependencies
 
-`net.rasanovum.rosetta.local-dependencies` uses local jars in place of Maven dependencies. Remapping and jar-in-jar declarations stay the same.
-
-Follow [plugin setup](README.md), then apply it to each target project:
+After [plugin setup](README.md), apply the plugin to each target before dependency resolution.
 
 ```kotlin
 plugins { id("net.rasanovum.rosetta.local-dependencies") }
 ```
 
-Place jars under `libs/local/<target>/<maven-group>/<artifact>.jar`:
+Keep your Maven coordinates and remapping or bundling declarations. Put each override at `libs/local/<target>/<group>/<artifact>.jar`, omitting the version. For example, use `libs/local/26.3-fabric/net.rasanovum.rosetta/rosetta-26.3-fabric.jar`.
 
-```text
-libs/local/
-  26.3-fabric/
-    net.rasanovum.rosetta/
-      rosetta-26.3-fabric.jar
-```
+| Gradle property | Default |
+| --- | --- |
+| `localDependencies` | `true`. Pass `-PlocalDependencies=false` to disable overrides. |
+| `localDependenciesDir` | `libs/local` under the repository root |
+| `localDependenciesTarget` | Gradle project name |
 
-The target defaults to the Gradle project name. Jar filenames omit the dependency version. Keep dependency declarations in your build script; the plugin logs local overrides and uses your normal repositories for everything else.
-
-## Options
-
-These Gradle properties are optional:
-
-| Property                  | Default                                       |
-|---------------------------|-----------------------------------------------|
-| `localDependencies`       | `true`                                        |
-| `localDependenciesDir`    | `libs/local`, relative to the repository root |
-| `localDependenciesTarget` | Gradle project name                           |
-
-To build without local overrides:
-
-```powershell
-.\gradlew.bat build -PlocalDependencies=false
-```
-
-Apply the plugin before dependencies are resolved. For repositories serving overridden modules, use ordinary `content` filters rather than `exclusiveContent`, which would prevent Gradle from using the local jars.
+Only matching modules use local jars. Use repository `content` filters for these modules because `exclusiveContent` can block the local repository.

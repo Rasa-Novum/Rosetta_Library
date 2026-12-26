@@ -1,8 +1,6 @@
 # Setup
 
-Choose the artifacts your mod uses from the [artifact list](README.md). All runtime artifacts use Maven group `net.rasanovum.rosetta` and version `0.2.2`.
-
-Artifact names end in `<minecraft>-<loader>`. For example:
+Choose [artifacts](README.md) for your [Minecraft version and loader](../README.md). Append `-<minecraft>-<loader>` to each artifact name. Use `26.1` for 26.1 through 26.1.2.
 
 ```kotlin
 repositories {
@@ -10,20 +8,14 @@ repositories {
 }
 
 dependencies {
-    implementation("net.rasanovum.rosetta:rosetta-26.3-fabric:0.2.2")
-    implementation("net.rasanovum.rosetta:rosetta-networking-26.3-fabric:0.2.2")
+    implementation("net.rasanovum.rosetta:rosetta-26.3-fabric:0.2.3")
+    implementation("net.rasanovum.rosetta:rosetta-networking-26.3-fabric:0.2.3")
 }
 ```
 
-Use the dependency configuration required by your loader plugin, such as `modImplementation` for remapped Fabric targets. Runtime artifacts must also be installed or bundled with your mod using the loader's packaging mechanism.
+Use `modImplementation` on remapped Fabric targets. Install or bundle the runtime jars and their dependencies. For local builds, run [`publishMavenArtifacts`](building.md) and use Rosetta's `build/maven-repository` as the Maven repository.
 
-The repository URL above serves published releases. To use a local build, run `publishMavenArtifacts` and point your Maven repository at Rosetta's `build/maven-repository` directory. Building locally does not publish to the remote repository.
-
-See the root [support table](../README.md) for available combinations. Use `26.1` in artifact names for Minecraft 26.1, 26.1.1, and 26.1.2.
-
-## Loader IDs
-
-| Artifact | Mod ID |
+| Artifact | Loader mod ID |
 | --- | --- |
 | Core | `rosetta_library` |
 | Networking | `rosetta_networking` |
@@ -32,4 +24,4 @@ See the root [support table](../README.md) for available combinations. Use `26.1
 | Resources | `rosetta_resources` |
 | Resources Sync | `rosetta_resources_sync` |
 
-Gradle plugins are configured separately; see [plugin setup](gradle/README.md).
+[Gradle plugins](gradle/README.md) have separate setup instructions.

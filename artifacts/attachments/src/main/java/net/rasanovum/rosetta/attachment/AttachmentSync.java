@@ -38,10 +38,6 @@ import net.rasanovum.rosetta.util.EntityCompat;
 import net.rasanovum.rosetta.util.RegistryCompat;
 import net.rasanovum.rosetta.util.WorldCompat;
 
-/**
- * Shared network channel, server watch hooks, and client cache coordinator for all opt-in
- * synced attachment kinds ({@code level}, {@code player}, {@code entity}, {@code chunk}, {@code blockEntity}).
- */
 final class AttachmentSync {
     private static final int MAX_SYNC_BYTES = 262_144;
     private static final RosettaNetwork.Channel CHANNEL = RosettaNetwork.channel("rosetta_attachments");
@@ -166,7 +162,7 @@ final class AttachmentSync {
             sendPresent(AttachmentKind.LEVEL, level, sender);
         }
         sendPresent(AttachmentKind.PLAYER, sender, sender);
-        // Players are never paired with themselves by ServerEntity.
+        // ServerEntity never pairs a player with itself, so send its entity data here.
         sendPresent(AttachmentKind.ENTITY, sender, sender);
     }
 
@@ -236,7 +232,7 @@ final class AttachmentSync {
         private final AttachmentKey<O, T> key;
         private final BiConsumer<FriendlyByteBuf, T> writer;
         private final Function<FriendlyByteBuf, T> reader;
-        // Block positions are grouped by chunk so unload never scans other chunks.
+        // Grouping block entities by chunk avoids a full scan on unload.
         private final Map<Long, Map<Long, T>> clientValues = new ConcurrentHashMap<>();
 
         ValueRegistration(
@@ -267,7 +263,7 @@ final class AttachmentSync {
             if (values.isEmpty()) clientValues.remove(bucket);
         }
 
-        // Tracking a new owner needs only present values. Explicit updates must also send removals.
+        // Initial tracking skips absent values. Later updates must send removals to clear stale copies.
         @SuppressWarnings("unchecked")
         void send(Object owner, ServerPlayer recipient, boolean presentOnly) {
             ServerLevel level = serverLevelOf(key.kind(), owner);
@@ -378,6 +374,7 @@ final class AttachmentSync {
             net.minecraft.client.multiplayer.ClientLevel level =
                     minecraft.getConnection() != null ? minecraft.level : null;
             Player player = level != null ? minecraft.player : null;
+            // Respawning can replace the player without changing the level or its cached data.
             boolean levelChanged = syncedLevel != level;
             boolean playerChanged = syncedPlayer != player;
             if (!levelChanged && !playerChanged) {

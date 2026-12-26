@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
-/** VarInt-sized collections, matching the former FriendlyByteBuf collection helpers. */
 public final class PacketCollections {
     private PacketCollections() {}
 

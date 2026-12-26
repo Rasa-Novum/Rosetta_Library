@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.rasanovum.rosetta.util.RegistryCompat;
 
-/** A persistent attachment key whose storage is supplied by the active loader, with opt-in client sync. */
 public class AttachmentKey<O, T> {
     private final AttachmentKind kind;
     private final String namespace;
@@ -39,14 +38,13 @@ public class AttachmentKey<O, T> {
     AttachmentKind kind() { return kind; }
     T newDefault() { return Objects.requireNonNull(factory.get(), "attachment factory returned null"); }
 
-    /** Opts this attachment into automatic server-to-client sync using its persistence {@link Codec}. */
+    /** The default wire format uses the persistence codec inside an NBT compound. */
     public AttachmentKey<O, T> synced() {
         return synced(
                 (buf, value) -> AttachmentSync.writeCodec(buf, codec, value),
                 buf -> AttachmentSync.readCodec(buf, codec));
     }
 
-    /** Opts this attachment into automatic server-to-client sync using a custom wire encoder/decoder. */
     public AttachmentKey<O, T> synced(BiConsumer<FriendlyByteBuf, T> writer, Function<FriendlyByteBuf, T> reader) {
         if (this.sync != null) {
             throw new IllegalStateException("Sync already enabled for attachment " + id);
@@ -69,7 +67,6 @@ public class AttachmentKey<O, T> {
         return backend.find(Objects.requireNonNull(owner, "owner"));
     }
 
-    /** Reads the latest synced value on the client for {@code owner}, if sync is enabled and present. */
     public Optional<T> findClient(O owner) {
         return findClientOwner(owner);
     }

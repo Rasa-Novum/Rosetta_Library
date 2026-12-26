@@ -3,7 +3,6 @@ package net.rasanovum.rosetta.nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 
-/** NBT accessors. */
 public final class NbtCompat {
     private NbtCompat() {}
 

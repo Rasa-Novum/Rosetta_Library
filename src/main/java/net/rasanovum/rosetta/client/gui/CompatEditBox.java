@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 //?}
 
-/** Opt-in vanilla adapter with stable subclass hooks. */
 public abstract class CompatEditBox extends EditBox {
     protected CompatEditBox(net.minecraft.client.gui.Font font, int x, int y, int width, int height, Component text) { super(font, x, y, width, height, text); }
 

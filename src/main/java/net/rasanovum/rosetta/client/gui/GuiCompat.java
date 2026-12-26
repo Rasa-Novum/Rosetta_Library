@@ -32,7 +32,6 @@ import com.mojang.math.Axis;
 
 import java.util.List;
 
-/** GUI drawing helpers. */
 public class GuiCompat {
 
     private GuiCompat() {}
@@ -52,7 +51,6 @@ public class GuiCompat {
     }
     *///?}
 
-    /** Moves a vanilla screen control without requiring a Rosetta widget subclass. */
     public static void moveWidget(net.minecraft.client.gui.screens.Screen screen, Component message, int y) {
         for (var child : screen.children()) {
             if (child instanceof AbstractWidget widget && widget.getMessage().equals(message)) {
@@ -338,17 +336,13 @@ public class GuiCompat {
         //?}
     }
 
-    /**
-     * Draws a textured HUD overlay with smooth alpha blending without depth testing.
-     * Flushes prior GUI draws and submits directly on legacy pipelines so HUD batchers
-     * cannot discard low-alpha pixels or restore blend state prematurely.
-     */
     public static void blitOverlay(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int width, int height, int color) {
         if ((color >>> 24) == 0 || width <= 0 || height <= 0) return;
 
         //? if >=26.1 {
         /*blit(guiGraphics, texture, x, y, 0, 0, width, height, width, height, color);
         *///?} else {
+        // Bypass the legacy HUD batch to preserve low alpha and draw before GL state resets.
         flush(guiGraphics);
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean writeDepth = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
@@ -405,7 +399,6 @@ public class GuiCompat {
         //?}
     }
 
-    /** Draws a fullscreen smooth-alpha HUD overlay scaled to the current GUI viewport. */
     public static void fullscreenOverlay(GuiGraphics guiGraphics, ResourceLocation texture, int color) {
         if ((color >>> 24) == 0) return;
         var window = Minecraft.getInstance().getWindow();

@@ -15,7 +15,6 @@ import java.util.function.Consumer;
 /*import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 *///?}
 
-/** Register permission nodes during mod initialization, before server startup. */
 public final class Permissions {
     private static final Map<String, PermissionNode> NODES = new LinkedHashMap<>();
     private static volatile Consumer<ServerPlayer> syncHandler;
@@ -55,12 +54,11 @@ public final class Permissions {
         if (handler != null) server.getPlayerList().getPlayers().forEach(handler);
     }
 
-    /** Internal bridge for rosetta-networking. */
     public static void setSyncHandler(Consumer<ServerPlayer> handler) {
         syncHandler = handler;
     }
 
-    /** Internal bridge for rosetta-networking. Pass {@code null} to clear cached values. */
+    /** Pass {@code null} on disconnect to clear the previous server's permissions. */
     public static void applyClientSync(Map<String, Boolean> values) {
         clientValues = values == null ? null : Map.copyOf(values);
     }

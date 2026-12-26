@@ -32,7 +32,6 @@ import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
 //?}
 *///?}
 
-/** A named permission with a vanilla operator-level default. */
 public final class PermissionNode {
     private final String id;
     private final int defaultLevel;
@@ -81,7 +80,6 @@ public final class PermissionNode {
         return defaultLevel;
     }
 
-    /** Opt in to sending the server's permission result to the client. */
     public PermissionNode synced() {
         synced = true;
         return this;
@@ -138,7 +136,7 @@ public final class PermissionNode {
             try {
                 return PermissionAPI.getPermission(player, nativeNode);
             } catch (UnregisteredPermissionException ignored) {
-                // A node registered after the gather event becomes available on the next server start.
+                // Nodes added after the gather event must wait for the next server start.
             }
         }
         if (warnedUnavailable.compareAndSet(false, true)) {

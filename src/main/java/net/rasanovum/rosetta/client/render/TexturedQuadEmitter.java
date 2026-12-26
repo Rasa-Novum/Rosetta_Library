@@ -11,7 +11,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix3x2f;
 *///?}
 
-/** Emits textured quads with normalized RGBA colors, preserving each GUI backend's winding. */
+/** Use normalized RGBA values. The winding depends on the GUI backend. */
 public final class TexturedQuadEmitter {
     private TexturedQuadEmitter() {}
 

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
-/** Legacy core-shader registration without a direct Fabric API dependency. */
 public final class ClientShaderHooks {
     private static final List<Registration> REGISTRATIONS = new CopyOnWriteArrayList<>();
 

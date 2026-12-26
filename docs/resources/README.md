@@ -1,18 +1,12 @@
 # Resources
 
-`rosetta-resources` edits resources while Minecraft loads them. It requires core; see [setup](../setup.md). Its Java API is in `net.rasanovum.runeweaver`.
+[Install](../setup.md) `rosetta-resources` with core to edit files during resource loading. For static recipes, advancements and tags, use the [data plugin](../gradle/data.md).
 
-Use the [data Gradle plugin](../gradle/data.md) for static recipes, advancements, and tags. Use this artifact when a resource needs to change at runtime.
+| Entry point | Use |
+| --- | --- |
+| [`Runeweaver.registerEvent`](../../artifacts/resources/src/main/java/net/rasanovum/runeweaver/Runeweaver.java) | Register a predicate and callback with a priority, lifetime and error policy. Use `Lifetime.PERSISTENT` for edits that survive reloads. |
+| [`RuneweaverEventBuilder<T>`](../../artifacts/resources/src/main/java/net/rasanovum/runeweaver/RuneweaverEventBuilder.java) | Match an ID without its extension using `setResourceId` or the full filename using `setResourceFilePredicate`. |
+| `RuneweaverCodecs` | Decode JSON, PNG or NBT. |
+| `Runeweaver.registerReference` | Capture a resource for a later operation. |
 
-## API
-
-- `Runeweaver.registerEvent(...)` registers an edit with a resource predicate, callback, priority, lifetime, and error policy.
-- `RuneweaverEventBuilder<T>` provides the same options through setters.
-- `RuneweaverCodecs` supplies codecs for JSON, PNG, and NBT resources.
-- `Runeweaver.registerReference(...)` captures a resource for another operation to read.
-
-A JSON event callback receives `EventContext<JsonElement>`. Read the value with `getFile()`, replace it with `setFile(...)`, or edit the JSON object directly. `getIndex()` identifies the resource. `createResource(...)` adds a resource, and `markForDeletion(true)` removes the current one.
-
-Register persistent edits during mod initialization with `Lifetime.PERSISTENT`. Pass an explicit `ErrorPolicy` to choose how failures are handled.
-
-See [Runeweaver](../../artifacts/resources/src/main/java/net/rasanovum/runeweaver/Runeweaver.java), [EventContext](../../artifacts/resources/src/main/java/net/rasanovum/runeweaver/EventContext.java), and [the event builder](../../artifacts/resources/src/main/java/net/rasanovum/runeweaver/RuneweaverEventBuilder.java) for signatures.
+In an [`EventContext`](../../artifacts/resources/src/main/java/net/rasanovum/runeweaver/EventContext.java) callback, use `getIndex()` to identify the resource. Edit `getFile()` in place or replace it with `setFile(value)`. Use `createResource` to add a file or `markForDeletion(true)` to remove the current file.

@@ -57,10 +57,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * Per-mod registry facade. Declare values first, then attach the registrar once
- * from the loader entrypoint.
- */
 public final class ModRegistrar {
     private final String namespace;
     private final Map<Registry<?>, Set<String>> paths = new LinkedHashMap<>();
@@ -86,7 +82,6 @@ public final class ModRegistrar {
         return namespace;
     }
 
-    /** Register any value in a vanilla registry. */
     public <T, I extends T> RegistryHandle<I> register(
             Registry<T> registry,
             String path,
@@ -147,7 +142,6 @@ public final class ModRegistrar {
                 () -> factory.apply(RegistryCompat.itemProperties(id, properties)));
     }
 
-    /** Declare a custom statistic and initialize its formatter after registration. */
     public RegistryHandle<ResourceLocation> customStat(String path, StatFormatter formatter) {
         Objects.requireNonNull(formatter, "formatter");
         ResourceLocation id = id(path);
@@ -160,7 +154,7 @@ public final class ModRegistrar {
         return handle;
     }
 
-    /** Declare entries for an existing creative tab. Repeated calls for the same tab share one ordered list. */
+    /** Repeated calls for the same tab share one ordered list. */
     //? if <1.19.3 {
     /*public CreativeTabEntries creativeTab(CreativeModeTab tab) {
     *///?} else {
@@ -217,7 +211,7 @@ public final class ModRegistrar {
         //?}
     }
 
-    /** Attach all declared registries. This operation is deliberately one-shot. */
+    /** Declare all entries before attaching the registrar once per mod. */
     public void register(RegistrationContext context) {
         Objects.requireNonNull(context, "context");
         if (state != State.DECLARING) {
@@ -365,7 +359,6 @@ public final class ModRegistrar {
             RegistryHandle<I> item
     ) {}
 
-    /** Ordered entries for one vanilla creative tab. */
     public final class CreativeTabEntries {
         //? if <1.19.3 {
         /*private final CreativeModeTab tab;
@@ -394,7 +387,7 @@ public final class ModRegistrar {
             return add(entry.item());
         }
 
-        /** Add a registered item immediately after an existing item where the loader supports ordering. */
+        /** Loaders without ordered insertion append the entry. */
         public CreativeTabEntries addAfter(ItemLike after, RegistryHandle<? extends ItemLike> handle) {
             Objects.requireNonNull(after, "after");
             return addHandle(handle, output -> output.insertAfter(after, handle.get()));
@@ -421,14 +414,12 @@ public final class ModRegistrar {
             return this;
         }
 
-        /** Add one freshly-created stack each time creative-tab contents are rebuilt. */
         public CreativeTabEntries addStack(String key, Supplier<ItemStack> stack) {
             Objects.requireNonNull(stack, "stack");
             return addStacks(key, output -> output.accept(Objects.requireNonNull(stack.get(),
                     "Creative-tab stack callback '" + id(key) + "' returned null")));
         }
 
-        /** Add any number of dynamic stacks through the vanilla output interface. */
         public CreativeTabEntries addStacks(String key, Consumer<CreativeTabOutput> callback) {
             requireCreativeDeclaring(tab);
             Objects.requireNonNull(callback, "callback");

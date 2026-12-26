@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 //?}
 
-/** A packet registered through {@link RosettaNetwork}. */
 public interface RosettaPacket
         //? if >=1.21
         extends CustomPacketPayload

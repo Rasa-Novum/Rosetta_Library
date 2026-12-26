@@ -9,7 +9,7 @@ import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 public final class PictureInPictureCompat {
     private PictureInPictureCompat() {}
 
-    // Borrowed targets owned by Minecraft; valid only during renderToTexture.
+    // Minecraft owns these targets. They are valid only during renderToTexture.
     public record Targets(GpuTextureView color, GpuTextureView depth) {}
 
     public static Targets targets(PictureInPictureRenderer<?> renderer) {

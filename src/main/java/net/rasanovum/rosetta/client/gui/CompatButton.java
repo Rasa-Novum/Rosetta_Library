@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 //?}
 
-/** Opt-in vanilla adapter with stable subclass hooks. */
 public abstract class CompatButton extends Button {
     protected CompatButton(int x, int y, int width, int height, Component text, OnPress press) {
         super(x, y, width, height, text, press, DEFAULT_NARRATION);

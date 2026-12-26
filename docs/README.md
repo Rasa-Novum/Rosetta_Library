@@ -1,16 +1,12 @@
-# Rosetta documentation
+# Rosetta 0.2.3
 
-Start with [setup](setup.md) to select artifacts and dependencies. See [building](building.md) for working on this repository.
+[Setup](setup.md) · [Build from source](building.md) · [Gradle plugins](gradle/README.md)
 
-### Artifacts
-| Name                     | Guide                                                                    | Dependencies                                                                     |
-|--------------------------|--------------------------------------------------------------------------|----------------------------------------------------------------------------------|
-| `rosetta` (core)         | [Registries, compatibility helpers, and lifecycle hooks](core/README.md) |                                                                                  |
-| `rosetta-networking`     | [Packets](networking/README.md)                                          | core                                                                             |
-| `rosetta-attachments`    | [Persistent data](attachments/README.md)                                 | core                                                                             |
-| `rosetta-config`         | [Server-owned settings](config/README.md)                                | [MidnightLib](https://modrinth.com/mod/midnightlib), core, networking (optional) |
-| `rosetta-resources`      | [Runtime resource editing](resources/README.md)                          | core                                                                             |
-| `rosetta-resources-sync` | [Datapack assets sent to clients](resources-sync/README.md)              | core, networking, resources                                                      |
-
-### Gradle Plugins
-Read the docs on the [Gradle Plugins](gradle/README.md) page.
+| Artifact | Guide | Requires |
+| --- | --- | --- |
+| `rosetta` | [Registration, permissions, NBT, teleportation and rendering](core/README.md) | Base library |
+| `rosetta-networking` | [Packet handlers, paging, buffers and snapshot requests](networking/README.md) | Core |
+| `rosetta-attachments` | [Persistent values and client sync](attachments/README.md) | Core, networking |
+| `rosetta-config` | [Server settings](config/README.md) | Core, bundled MidnightLib, networking for sync |
+| `rosetta-resources` | [Runtime resource edits](resources/README.md) | Core |
+| `rosetta-resources-sync` | [Datapack snapshots](resources-sync/README.md) | Core, networking, resources |

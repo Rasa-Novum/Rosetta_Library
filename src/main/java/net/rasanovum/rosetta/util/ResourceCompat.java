@@ -8,7 +8,6 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Resource enumeration and streams whose close also releases legacy metadata streams. */
 public final class ResourceCompat {
     private ResourceCompat() {}
 
@@ -29,6 +28,7 @@ public final class ResourceCompat {
     }
 
     public static InputStream open(ResourceManager manager, ResourceLocation location) throws IOException {
+        // Close the whole 1.18.2 resource to release its metadata stream too.
         //? if <1.19 {
         /*var resource = manager.getResource(location);
         return new FilterInputStream(resource.getInputStream()) {

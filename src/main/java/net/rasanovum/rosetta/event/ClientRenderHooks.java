@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Loader-neutral HUD and world render callbacks. */
 public final class ClientRenderHooks {
     private static final List<Callbacks> CALLBACKS = new CopyOnWriteArrayList<>();
 
@@ -23,7 +22,7 @@ public final class ClientRenderHooks {
         CALLBACKS.add(callbacks);
     }
 
-    /** The first registered wrapper runs outermost. Invoke render synchronously inside the wrapper. */
+    /** The first wrapper runs outermost. Call render before returning. */
     public static synchronized void wrapHud(HudWrapper wrapper) {
         Objects.requireNonNull(wrapper);
         HudWrapper previous = hud;

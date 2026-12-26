@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Temporary packet buffers. Callbacks borrow the buffer only for the duration of the call. */
+/** Buffers are released when the callback returns. Copy any bytes you need to keep. */
 public final class PacketBuffers {
     private PacketBuffers() {}
 

@@ -95,8 +95,6 @@ public final class Runeweaver {
         throw new AssertionError("Cannot instantiate utility class");
     }
 
-    // EVENT REGISTRATION METHODS
-
     public static UUID registerEvent(int priority, Lifetime lifetime, ErrorPolicy errorPolicy, String eventName, Predicate<Index> resourcePredicate, Event<JsonElement> event) {
         return registerEvent(RuneweaverCodecs.JSON_ELEMENT, priority, lifetime, errorPolicy, eventName, resourcePredicate, event);
     }
@@ -146,8 +144,6 @@ public final class Runeweaver {
             return ref;
         }
     }
-
-    // EXTERNAL RUN METHODS
 
     public static boolean hasHandlers() {
         return !dispatch.entries().isEmpty();
@@ -279,16 +275,12 @@ public final class Runeweaver {
             hook.insert(createdResource.getKey(), event.codec().serialize(resourceEntry.getValue(), createdResource.getValue()), event.codec().extensionAndDot(), false);
     }
 
-    // ERRORS
-
     static void registrationError(Exception e, ErrorMessageProvider errorMessageProvider) {
         if(errorMessageProvider.getErrorPolicy() != ErrorPolicy.THROW) LOGGER.error(errorMessageProvider.getRegistrationErrorMessage(), e);
         else throw new RuneweaverException(errorMessageProvider.getRegistrationErrorMessage(), e);
     }
 
-    // MISC. PUBLICS
-
-    /** @Deprecated Use {@link #removeEvent(UUID)} or {@link #removeReference(UUID)} instead**/
+    /** @deprecated Use {@link #removeEvent(UUID)} or {@link #removeReference(UUID)}. */
     @Deprecated
     public static boolean remove(UUID uuid) {
         return removeEvent(uuid) || removeReference(uuid);
@@ -310,7 +302,7 @@ public final class Runeweaver {
         }
     }
 
-    /** @Deprecated Use {@link #hasEvent(UUID)} or {@link #hasReference(UUID)} instead**/
+    /** @deprecated Use {@link #hasEvent(UUID)} or {@link #hasReference(UUID)}. */
     @Deprecated
     public static boolean has(UUID uuid) {
         return hasEvent(uuid) || hasReference(uuid);
@@ -333,8 +325,6 @@ public final class Runeweaver {
         lock.writeLock().lock();
         return () -> lock.writeLock().unlock();
     }
-
-    // DEBUGGING STUFF
 
     public static synchronized void enableDebugOption(DebugOption option) {
         Runeweaver.debugOptionFlags |= option.getMask();

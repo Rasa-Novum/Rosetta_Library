@@ -17,7 +17,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
-/** A small server-owned datapack asset channel carrying raw bytes. */
 public final class AssetChannel {
     private final Identifier id;
     private final String folder;
@@ -132,7 +131,7 @@ public final class AssetChannel {
             if (assets.size() >= maxAssets) break;
             byte[] bytes = readLimited(manager, location, maxAssetBytes);
             if (bytes == null) continue;
-            // Resource identifiers are ASCII. Reserve up to five bytes per VarInt length.
+            // The ID is ASCII. Reserve five bytes each for the ID and payload lengths.
             long encodedAsset = (long) location.toString().length() + bytes.length + 10;
             if (totalBytes + bytes.length > maxTotalBytes
                     || encodedBytes + encodedAsset > AssetSnapshotS2C.MAX_ENCODED_ASSET_BYTES) break;

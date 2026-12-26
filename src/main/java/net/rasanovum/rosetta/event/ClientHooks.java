@@ -12,7 +12,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Loader-neutral client connection and lifecycle hooks. */
 public final class ClientHooks {
     private static final List<Callbacks> CALLBACKS = new CopyOnWriteArrayList<>();
     private static boolean initialized;
