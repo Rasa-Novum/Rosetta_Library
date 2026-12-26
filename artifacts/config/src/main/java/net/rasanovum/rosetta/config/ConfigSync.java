@@ -280,10 +280,31 @@ public final class ConfigSync {
         private static final Map<Field, Object> LOCAL_VALUES = new HashMap<>();
         private static final Map<String, Set<String>> PERMISSIONS = new HashMap<>();
         private static final Map<String, Runnable> CHANGES = new ConcurrentHashMap<>();
+        // MidnightLib widened entries from LinkedHashMap (1.9.x) to Map (1.10.x).
+        private static final Field ENTRIES_FIELD = resolveEntriesField();
+
+        private static Field resolveEntriesField() {
+            try {
+                Field field = MidnightConfig.class.getDeclaredField("entries");
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException error) {
+                throw new ExceptionInInitializerError(error);
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private static Map<?, EntryInfo> allEntries() {
+            try {
+                return (Map<?, EntryInfo>) ENTRIES_FIELD.get(null);
+            } catch (IllegalAccessException error) {
+                throw new IllegalStateException(error);
+            }
+        }
 
         private static List<EntryInfo> serverEntries(String id) {
             synchronized (MidnightConfig.class) {
-                return entries.values().stream().filter(info -> id.equals(info.modid) && isServerSetting(info.field)).toList();
+                return allEntries().values().stream().filter(info -> id.equals(info.modid) && isServerSetting(info.field)).toList();
             }
         }
 
