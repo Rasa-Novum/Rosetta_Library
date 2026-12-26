@@ -97,14 +97,14 @@ public class AttachmentKey<O, T> {
     public void sync(O owner) {
         AttachmentSync.ValueRegistration<O, T> reg = this.sync;
         if (reg != null) {
-            reg.broadcast(Objects.requireNonNull(owner, "owner"));
+            reg.send(Objects.requireNonNull(owner, "owner"), null, false);
         }
     }
 
     public void syncTo(O owner, ServerPlayer player) {
         AttachmentSync.ValueRegistration<O, T> reg = this.sync;
         if (reg != null && player != null) {
-            reg.sendTo(Objects.requireNonNull(owner, "owner"), player);
+            reg.send(Objects.requireNonNull(owner, "owner"), player, false);
         }
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -28,6 +29,7 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.ChunkDataEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
@@ -118,6 +120,14 @@ public final class ForgeAttachmentBackend<O, T> implements AttachmentBackend<O, 
         }
     }
 
+    // ServerStoppingEvent precedes the final level save. Keep player stores for PlayerEvent.Clone.
+    @SubscribeEvent
+    public static void serverStopped(ServerStoppedEvent event) {
+        synchronized (STORES) {
+            STORES.keySet().removeIf(owner -> owner instanceof ServerLevel level && level.getServer() == event.getServer());
+        }
+    }
+
     @SubscribeEvent
     public static void clonePlayer(PlayerEvent.Clone event) {
         if (!(event.getEntity() instanceof ServerPlayer)) return;
@@ -147,10 +157,7 @@ public final class ForgeAttachmentBackend<O, T> implements AttachmentBackend<O, 
         synchronized <T> void set(Definition<T> definition, T value) {
             if (values == null) values = new IdentityHashMap<>();
             values.put(definition, value);
-            if (unread != null) {
-                unread.remove(definition.id());
-                if (unread.isEmpty()) unread = null;
-            }
+            discardUnread(definition);
         }
 
         synchronized void remove(Definition<?> definition) {
@@ -158,10 +165,13 @@ public final class ForgeAttachmentBackend<O, T> implements AttachmentBackend<O, 
                 values.remove(definition);
                 if (values.isEmpty()) values = null;
             }
-            if (unread != null) {
-                unread.remove(definition.id());
-                if (unread.isEmpty()) unread = null;
-            }
+            discardUnread(definition);
+        }
+
+        private void discardUnread(Definition<?> definition) {
+            if (unread == null) return;
+            unread.remove(definition.id());
+            if (unread.isEmpty()) unread = null;
         }
 
         synchronized void deserialize(CompoundTag tag) { unread = tag.isEmpty() ? null : tag.copy(); }

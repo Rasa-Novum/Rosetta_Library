@@ -4,6 +4,7 @@ package net.rasanovum.rosetta.util;
 import net.minecraft.server.permissions.PermissionLevel;
 *///?}
 
+import java.util.Set;
 import net.minecraft.network.chat.Component;
 //? if >1.20.1
 import net.minecraft.advancements.AdvancementHolder;
@@ -15,11 +16,20 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.rasanovum.rosetta.Rosetta;
 
 /** Player and entity helpers. */
 public final class EntityCompat {
     private EntityCompat() {}
+
+    public static Level level(Entity entity) {
+        //? if <1.20 {
+        /*return entity.level;
+        *///?} else {
+        return entity.level();
+        //?}
+    }
 
     public static MinecraftServer getPlayerServer(ServerPlayer player) {
         //? if >=26.1 {
@@ -114,9 +124,14 @@ public final class EntityCompat {
         //?}
     }
 
-    public static void teleportTo(Entity entity, net.minecraft.server.level.ServerLevel level, double x, double y, double z, float yRot, float xRot) {
+    public static void teleportTo(Entity entity, ServerLevel level, double x, double y, double z, float yRot, float xRot) {
+        tryTeleportTo(entity, level, x, y, z, yRot, xRot);
+    }
+
+    public static boolean tryTeleportTo(Entity entity, ServerLevel level, double x, double y, double z,
+                                        float yRot, float xRot) {
         //? if >=26.1 {
-        /*entity.teleportTo(level, x, y, z, java.util.Set.of(), yRot, xRot, false);
+        /*return entity.teleportTo(level, x, y, z, Set.of(), yRot, xRot, false);
         *///?}
         //? if <1.19.3 {
         /*if (entity instanceof ServerPlayer player) {
@@ -125,15 +140,16 @@ public final class EntityCompat {
             entity.moveTo(x, y, z, yRot, xRot);
         } else {
             Entity replacement = entity.getType().create(level);
-            if (replacement != null) {
-                replacement.restoreFrom(entity);
-                replacement.moveTo(x, y, z, yRot, xRot);
-                entity.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
-                level.addDuringTeleport(replacement);
-            }
+            if (replacement == null) return false;
+            replacement.restoreFrom(entity);
+            replacement.moveTo(x, y, z, yRot, xRot);
+            entity.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
+            level.addDuringTeleport(replacement);
+            return level.getEntity(replacement.getUUID()) == replacement;
         }
+        return entity.level == level && !entity.isRemoved();
         *///?}
         //? if >=1.19.3 && <26.1
-        entity.teleportTo(level, x, y, z, java.util.Set.of(), yRot, xRot);
+        return entity.teleportTo(level, x, y, z, Set.of(), yRot, xRot);
     }
 }

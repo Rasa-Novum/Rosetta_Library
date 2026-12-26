@@ -76,6 +76,11 @@ public final class NeoForgeEventHooks {
     }
 
     @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer player) ServerHooks.entityTracked(player, event.getTarget());
+    }
+
+    @SubscribeEvent
     public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) ServerHooks.playerChangedDimension(player);
     }

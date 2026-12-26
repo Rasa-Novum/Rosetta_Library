@@ -2,7 +2,9 @@ package net.rasanovum.rosetta.event;
 
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -47,6 +49,14 @@ public final class ClientHooks {
         CALLBACKS.forEach(c -> c.onMovementInput(player));
     }
 
+    public static void chunkUnloaded(LevelChunk chunk) {
+        CALLBACKS.forEach(c -> c.onChunkUnloaded(chunk));
+    }
+
+    public static void entityUntracked(Entity entity) {
+        CALLBACKS.forEach(c -> c.onEntityUntracked(entity));
+    }
+
     public static void endClientTick() {
         CALLBACKS.forEach(Callbacks::onEndClientTick);
     }
@@ -66,6 +76,8 @@ public final class ClientHooks {
         default void onJoin(Player player) {}
         default void onDisconnect() {}
         default void onMovementInput(LocalPlayer player) {}
+        default void onChunkUnloaded(LevelChunk chunk) {}
+        default void onEntityUntracked(Entity entity) {}
         default void onEndClientTick() {}
         default void onClientStopping() {}
     }

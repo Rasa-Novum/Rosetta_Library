@@ -1,8 +1,6 @@
 package net.rasanovum.rosetta.attachment;
 
 import com.mojang.serialization.Codec;
-import io.netty.buffer.Unpooled;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
-//? if >=1.19.3 {
-import net.minecraft.core.registries.Registries;
-//?} else {
-/*import net.minecraft.core.Registry;*/
-//?}
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -32,13 +26,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.phys.AABB;
 import net.rasanovum.rosetta.Rosetta;
 import net.rasanovum.rosetta.event.ClientHooks;
 import net.rasanovum.rosetta.event.ServerHooks;
 import net.rasanovum.rosetta.loaders.Platform;
+import net.rasanovum.rosetta.network.PacketBuffers;
 import net.rasanovum.rosetta.network.RosettaNetwork;
 import net.rasanovum.rosetta.network.RosettaPacket;
+import net.rasanovum.rosetta.network.SyncRequests;
 import net.rasanovum.rosetta.util.EntityCompat;
 import net.rasanovum.rosetta.util.RegistryCompat;
 import net.rasanovum.rosetta.util.WorldCompat;
@@ -51,6 +46,8 @@ final class AttachmentSync {
     private static final int MAX_SYNC_BYTES = 262_144;
     private static final RosettaNetwork.Channel CHANNEL = RosettaNetwork.channel("rosetta_attachments");
 
+    private static final SyncRequests<Boolean> REQUESTS = new SyncRequests<>(Boolean::logicalOr, AttachmentSync::sendSnapshot);
+
     interface LevelSyncHandler {
         ResourceLocation id();
         void syncToPlayer(ServerPlayer player);
@@ -60,8 +57,8 @@ final class AttachmentSync {
     private static final Map<ResourceLocation, LevelSyncHandler> LEVEL_HANDLERS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, ValueRegistration<?, ?>> VALUES = new ConcurrentHashMap<>();
     private static final Map<AttachmentKind, List<ValueRegistration<?, ?>>> VALUES_BY_KIND = new EnumMap<>(AttachmentKind.class);
-    private static volatile boolean initialized;
-    private static volatile boolean chunkHooksRegistered;
+    private static boolean initialized;
+    private static boolean chunkHooksRegistered;
 
     static {
         for (AttachmentKind kind : AttachmentKind.values()) {
@@ -71,29 +68,22 @@ final class AttachmentSync {
 
     private AttachmentSync() {}
 
-    static void initialize() {
-        if (initialized) {
-            return;
+    static synchronized void initialize() {
+        if (initialized) return;
+        CHANNEL.serverbound(
+                        "sync_request_c2s",
+                        SyncRequestPacket.class,
+                        SyncRequestPacket::new,
+                        AttachmentSync::handleSyncRequest)
+                .clientbound(
+                        "attachment_value_s2c",
+                        ValuePacket.class,
+                        ValuePacket::new,
+                        AttachmentSync::handleValuePacket);
+        if (Platform.INSTANCE.isClientSide()) {
+            ClientBridge.register();
         }
-        synchronized (AttachmentSync.class) {
-            if (initialized) {
-                return;
-            }
-            CHANNEL.serverbound(
-                            "sync_request_c2s",
-                            SyncRequestPacket.class,
-                            SyncRequestPacket::new,
-                            AttachmentSync::handleSyncRequest)
-                    .clientbound(
-                            "attachment_value_s2c",
-                            ValuePacket.class,
-                            ValuePacket::new,
-                            AttachmentSync::handleValuePacket);
-            if (Platform.INSTANCE.isClientSide()) {
-                ClientBridge.register();
-            }
-            initialized = true;
-        }
+        initialized = true;
     }
 
     static void registerLevel(LevelSyncHandler handler) {
@@ -123,82 +113,67 @@ final class AttachmentSync {
         return registration;
     }
 
-    private static void ensureChunkHooks() {
-        if (chunkHooksRegistered) {
-            return;
-        }
-        synchronized (AttachmentSync.class) {
-            if (chunkHooksRegistered) {
-                return;
+    private static synchronized void ensureChunkHooks() {
+        if (chunkHooksRegistered) return;
+        ServerHooks.register(new ServerHooks.Callbacks() {
+            @Override
+            public void onChunkSent(ServerPlayer player, ServerLevel level, LevelChunk chunk) {
+                sendPresent(AttachmentKind.CHUNK, chunk, player);
+                if (!VALUES_BY_KIND.get(AttachmentKind.BLOCK_ENTITY).isEmpty()) {
+                    for (BlockEntity be : chunk.getBlockEntities().values()) {
+                        sendPresent(AttachmentKind.BLOCK_ENTITY, be, player);
+                    }
+                }
             }
-            ServerHooks.register(new ServerHooks.Callbacks() {
-                @Override
-                public void onChunkSent(ServerPlayer player, ServerLevel level, LevelChunk chunk) {
-                    sendPresent(AttachmentKind.CHUNK, chunk, player);
-                    List<ValueRegistration<?, ?>> beRegs = VALUES_BY_KIND.get(AttachmentKind.BLOCK_ENTITY);
-                    if (!beRegs.isEmpty()) {
-                        for (BlockEntity be : chunk.getBlockEntities().values()) {
-                            sendPresent(AttachmentKind.BLOCK_ENTITY, be, player);
-                        }
-                    }
-                    List<ValueRegistration<?, ?>> entityRegs = VALUES_BY_KIND.get(AttachmentKind.ENTITY);
-                    if (!entityRegs.isEmpty()) {
-                        ChunkPos pos = chunk.getPos();
-                        AABB bounds = new AABB(
-                                pos.getMinBlockX(), WorldCompat.minBuildHeight(level), pos.getMinBlockZ(),
-                                pos.getMaxBlockX() + 1, WorldCompat.maxBuildHeight(level), pos.getMaxBlockZ() + 1);
-                        for (Entity entity : level.getEntities((Entity) null, bounds, e -> true)) {
-                            sendPresent(AttachmentKind.ENTITY, entity, player);
-                        }
-                    }
-                }
 
-                @Override
-                public void onChunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) {
-                    List<ValueRegistration<?, ?>> chunkRegs = VALUES_BY_KIND.get(AttachmentKind.CHUNK);
-                    if (chunkRegs.isEmpty()) {
-                        return;
-                    }
-                    long chunkKey = WorldCompat.chunkPosToLong(pos);
-                    for (ValueRegistration<?, ?> reg : chunkRegs) {
-                        RosettaNetwork.sendToPlayer(
-                                new ValuePacket(reg.key.id(), level.dimension(), chunkKey, false, new byte[0]),
-                                player);
-                    }
+            @Override
+            public void onEntityTracked(ServerPlayer player, Entity entity) {
+                sendPresent(AttachmentKind.ENTITY, entity, player);
+            }
+
+            @Override
+            public void onChunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) {
+                List<ValueRegistration<?, ?>> chunkRegs = VALUES_BY_KIND.get(AttachmentKind.CHUNK);
+                if (chunkRegs.isEmpty()) return;
+                long chunkKey = WorldCompat.chunkPosToLong(pos);
+                for (ValueRegistration<?, ?> reg : chunkRegs) {
+                    RosettaNetwork.sendToPlayer(
+                            new ValuePacket(reg.key.id(), level.dimension(), chunkKey, false, new byte[0]),
+                            player);
                 }
-            });
-            chunkHooksRegistered = true;
-        }
+            }
+        });
+        chunkHooksRegistered = true;
     }
 
     private static void sendPresent(AttachmentKind kind, Object owner, ServerPlayer player) {
         for (ValueRegistration<?, ?> reg : VALUES_BY_KIND.get(kind)) {
-            reg.sendIfPresent(owner, player);
+            reg.send(owner, player, true);
         }
     }
 
     private static void handleSyncRequest(SyncRequestPacket packet, ServerPlayer sender) {
         ServerLevel level = EntityCompat.getPlayerServerLevel(sender);
-        if (!level.dimension().equals(packet.dimension())) {
-            return;
-        }
-        if (packet.includeLevel()) {
+        if (level.dimension().equals(packet.dimension())) REQUESTS.request(packet.includeLevel(), sender);
+    }
+
+    private static void sendSnapshot(boolean includeLevel, ServerPlayer sender) {
+        ServerLevel level = EntityCompat.getPlayerServerLevel(sender);
+        if (includeLevel) {
             for (LevelSyncHandler handler : LEVEL_HANDLERS.values()) {
                 handler.syncToPlayer(sender);
             }
             sendPresent(AttachmentKind.LEVEL, level, sender);
         }
         sendPresent(AttachmentKind.PLAYER, sender, sender);
+        // Players are never paired with themselves by ServerEntity.
+        sendPresent(AttachmentKind.ENTITY, sender, sender);
     }
 
     private static void handleValuePacket(ValuePacket packet, Player player) {
-        Level level = entityLevel(player);
-        if (level == null || !level.isClientSide() || !level.dimension().equals(packet.dimension())) {
-            return;
-        }
         ValueRegistration<?, ?> registration = VALUES.get(packet.attachmentId());
         if (registration != null) {
-            ClientBridge.applyValue(registration, packet);
+            ClientBridge.applyValue(registration, packet, player);
         }
     }
 
@@ -234,7 +209,7 @@ final class AttachmentSync {
         return switch (kind) {
             case LEVEL -> owner instanceof ServerLevel sl ? sl : null;
             case PLAYER -> owner instanceof ServerPlayer sp ? EntityCompat.getPlayerServerLevel(sp) : null;
-            case ENTITY -> owner instanceof Entity e && entityLevel(e) instanceof ServerLevel sl ? sl : null;
+            case ENTITY -> owner instanceof Entity e && EntityCompat.level(e) instanceof ServerLevel sl ? sl : null;
             case CHUNK -> owner instanceof LevelChunk lc && lc.getLevel() instanceof ServerLevel sl ? sl : null;
             case BLOCK_ENTITY -> owner instanceof BlockEntity be && be.getLevel() instanceof ServerLevel sl ? sl : null;
         };
@@ -257,28 +232,12 @@ final class AttachmentSync {
         VALUES.values().forEach(ValueRegistration::clearClient);
     }
 
-    private static Level entityLevel(Entity entity) {
-        //? if <1.20 {
-        /*return entity.level;
-        *///?} else {
-        return entity.level();
-        //?}
-    }
-
-    private static ResourceKey<Level> dimensionKey(ResourceLocation id) {
-        //? if >=1.19.3 {
-        return ResourceKey.create(Registries.DIMENSION, id);
-        //?} else {
-        /*return ResourceKey.create(Registry.DIMENSION_REGISTRY, id);*/
-        //?}
-    }
-
     static final class ValueRegistration<O, T> {
         private final AttachmentKey<O, T> key;
         private final BiConsumer<FriendlyByteBuf, T> writer;
         private final Function<FriendlyByteBuf, T> reader;
-        private final Map<Long, T> clientValues = new ConcurrentHashMap<>();
-        private volatile ResourceKey<Level> clientDimension;
+        // Block positions are grouped by chunk so unload never scans other chunks.
+        private final Map<Long, Map<Long, T>> clientValues = new ConcurrentHashMap<>();
 
         ValueRegistration(
                 AttachmentKey<O, T> key,
@@ -290,93 +249,62 @@ final class AttachmentSync {
         }
 
         Optional<T> findClient(Object owner) {
-            return Optional.ofNullable(clientValues.get(ownerKey(key.kind(), owner)));
+            long target = ownerKey(key.kind(), owner);
+            return Optional.ofNullable(clientValues.getOrDefault(bucket(target), Map.of()).get(target));
         }
 
-        void broadcast(O owner) {
-            ServerLevel level = serverLevelOf(key.kind(), owner);
-            if (level != null) {
-                send(owner, level.dimension(), recipients(key.kind(), owner, level), key.find(owner).orElse(null));
-            }
+        private long bucket(long target) {
+            if (key.kind() != AttachmentKind.BLOCK_ENTITY) return 0;
+            BlockPos pos = BlockPos.of(target);
+            return WorldCompat.chunkPosAsLong(pos.getX() >> 4, pos.getZ() >> 4);
         }
 
-        void sendTo(O owner, ServerPlayer player) {
-            ServerLevel level = serverLevelOf(key.kind(), owner);
-            if (level != null) {
-                send(owner, level.dimension(), List.of(player), key.find(owner).orElse(null));
-            }
+        private void evict(long target) {
+            long bucket = bucket(target);
+            Map<Long, T> values = clientValues.get(bucket);
+            if (values == null) return;
+            values.remove(target);
+            if (values.isEmpty()) clientValues.remove(bucket);
         }
 
+        // Tracking a new owner needs only present values. Explicit updates must also send removals.
         @SuppressWarnings("unchecked")
-        void sendIfPresent(Object owner, ServerPlayer player) {
-            Optional<T> value = key.find((O) owner);
-            if (value.isPresent()) {
-                ServerLevel level = serverLevelOf(key.kind(), owner);
-                if (level != null) {
-                    send(owner, level.dimension(), List.of(player), value.get());
-                }
-            }
-        }
-
-        private void send(Object owner, ResourceKey<Level> dimension, Collection<ServerPlayer> targets, T value) {
-            if (targets.isEmpty()) {
-                return;
-            }
-            long targetKey = ownerKey(key.kind(), owner);
-            byte[] bytes = value == null ? new byte[0] : encode(value);
-            ValuePacket packet = new ValuePacket(key.id(), dimension, targetKey, value != null, bytes);
-            for (ServerPlayer player : targets) {
-                RosettaNetwork.sendToPlayer(packet, player);
-            }
-        }
-
-        private byte[] encode(T value) {
-            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-            try {
-                writer.accept(buf, value);
-                if (buf.readableBytes() > MAX_SYNC_BYTES) {
-                    throw new IllegalArgumentException(
-                            "Synced attachment " + key.id() + " exceeds " + MAX_SYNC_BYTES + " bytes");
-                }
-                byte[] bytes = new byte[buf.readableBytes()];
-                buf.readBytes(bytes);
-                return bytes;
-            } finally {
-                buf.release();
-            }
+        void send(Object owner, ServerPlayer recipient, boolean presentOnly) {
+            ServerLevel level = serverLevelOf(key.kind(), owner);
+            if (level == null) return;
+            T value = key.find((O) owner).orElse(null);
+            if (presentOnly && value == null) return;
+            var targets = recipient == null ? recipients(key.kind(), owner, level) : List.of(recipient);
+            if (targets.isEmpty()) return;
+            byte[] bytes = value == null ? new byte[0] : PacketBuffers.encode(MAX_SYNC_BYTES, buf -> writer.accept(buf, value));
+            var packet = new ValuePacket(key.id(), level.dimension(), ownerKey(key.kind(), owner), value != null, bytes);
+            for (ServerPlayer player : targets) RosettaNetwork.sendToPlayer(packet, player);
         }
 
         void applyClient(ValuePacket packet) {
-            if (!Objects.equals(clientDimension, packet.dimension())) {
-                clientValues.clear();
-                clientDimension = packet.dimension();
-            }
             if (!packet.present()) {
-                clientValues.remove(packet.targetKey());
+                evict(packet.targetKey());
                 return;
             }
-            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(packet.payload()));
             try {
-                T decoded = reader.apply(buf);
+                T decoded = PacketBuffers.decode(packet.payload(), reader);
                 if (decoded != null) {
-                    clientValues.put(packet.targetKey(), decoded);
+                    clientValues.computeIfAbsent(bucket(packet.targetKey()), ignored -> new ConcurrentHashMap<>())
+                            .put(packet.targetKey(), decoded);
                 }
             } catch (RuntimeException error) {
                 Rosetta.LOGGER.warn("Failed to decode synced attachment {}", key.id(), error);
-            } finally {
-                buf.release();
             }
         }
 
         void clearClient() {
             clientValues.clear();
-            clientDimension = null;
         }
     }
 
     private record SyncRequestPacket(ResourceKey<Level> dimension, boolean includeLevel) implements RosettaPacket {
         SyncRequestPacket(FriendlyByteBuf buf) {
-            this(dimensionKey(buf.readResourceLocation()), buf.readBoolean());
+            this(RegistryCompat.dimensionKey(buf.readResourceLocation()), buf.readBoolean());
         }
 
         @Override
@@ -395,7 +323,7 @@ final class AttachmentSync {
         ValuePacket(FriendlyByteBuf buf) {
             this(
                     buf.readResourceLocation(),
-                    dimensionKey(buf.readResourceLocation()),
+                    RegistryCompat.dimensionKey(buf.readResourceLocation()),
                     buf.readLong(),
                     buf.readBoolean(),
                     buf.readByteArray(MAX_SYNC_BYTES));
@@ -425,6 +353,20 @@ final class AttachmentSync {
                 }
 
                 @Override
+                public void onChunkUnloaded(LevelChunk chunk) {
+                    if (chunk.getLevel() != syncedLevel) return;
+                    long pos = WorldCompat.chunkPosToLong(chunk.getPos());
+                    VALUES_BY_KIND.get(AttachmentKind.CHUNK).forEach(reg -> reg.evict(pos));
+                    VALUES_BY_KIND.get(AttachmentKind.BLOCK_ENTITY).forEach(reg -> reg.clientValues.remove(pos));
+                }
+
+                @Override
+                public void onEntityUntracked(Entity entity) {
+                    if (EntityCompat.level(entity) != syncedLevel) return;
+                    VALUES_BY_KIND.get(AttachmentKind.ENTITY).forEach(reg -> reg.evict(entity.getId()));
+                }
+
+                @Override
                 public void onEndClientTick() {
                     observeConnection();
                 }
@@ -445,26 +387,27 @@ final class AttachmentSync {
             syncedPlayer = player;
             if (levelChanged) {
                 clearAllClientState();
+            } else {
+                VALUES_BY_KIND.get(AttachmentKind.PLAYER).forEach(ValueRegistration::clearClient);
             }
             if (level == null) {
                 return;
             }
             boolean hasLevel = !LEVEL_HANDLERS.isEmpty() || !VALUES_BY_KIND.get(AttachmentKind.LEVEL).isEmpty();
-            boolean hasPlayer = !VALUES_BY_KIND.get(AttachmentKind.PLAYER).isEmpty();
-            if ((levelChanged && (hasLevel || hasPlayer)) || (playerChanged && hasPlayer)) {
+            boolean hasPlayer = !VALUES_BY_KIND.get(AttachmentKind.PLAYER).isEmpty()
+                    || !VALUES_BY_KIND.get(AttachmentKind.ENTITY).isEmpty();
+            if (hasPlayer || (levelChanged && hasLevel)) {
                 RosettaNetwork.sendToServer(new SyncRequestPacket(level.dimension(), levelChanged));
             }
         }
 
-        private static void applyValue(ValueRegistration<?, ?> registration, ValuePacket packet) {
-            net.minecraft.client.Minecraft.getInstance().execute(() -> {
-                observeConnection();
-                Player player = net.minecraft.client.Minecraft.getInstance().player;
-                Level level = player == null ? null : entityLevel(player);
-                if (level != null && level.dimension().equals(packet.dimension())) {
-                    registration.applyClient(packet);
-                }
-            });
+        private static void applyValue(ValueRegistration<?, ?> registration, ValuePacket packet, Player player) {
+            observeConnection();
+            if (player != syncedPlayer || syncedLevel == null || !syncedLevel.dimension().equals(packet.dimension())) return;
+            // Chunk broadcasts can reach players outside the entity's tracking range.
+            if (registration.key.kind() == AttachmentKind.ENTITY
+                    && syncedLevel.getEntity((int) packet.targetKey()) == null) return;
+            registration.applyClient(packet);
         }
     }
 }

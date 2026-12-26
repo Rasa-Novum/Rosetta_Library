@@ -14,6 +14,11 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+//? if <1.19 {
+import net.minecraftforge.event.entity.EntityLeaveWorldEvent;
+//?} else {
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+//?}
 import net.rasanovum.rosetta.event.ClientHooks;
 import net.rasanovum.rosetta.event.ClientRenderHooks;
 import net.rasanovum.rosetta.entrypoint.RosettaEntrypoints;
@@ -32,6 +37,15 @@ public final class ForgeClientHooks {
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::playerLogin);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::playerLogout);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::clientTick);
+        //? if <1.19 {
+        MinecraftForge.EVENT_BUS.addListener((EntityLeaveWorldEvent e) -> {
+            if (e.getWorld().isClientSide()) ClientHooks.entityUntracked(e.getEntity());
+        });
+        //?} else {
+        MinecraftForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> {
+            if (e.getLevel().isClientSide()) ClientHooks.entityUntracked(e.getEntity());
+        });
+        //?}
         //? if >=1.19
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::gameStopping);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientHooks::renderHud);

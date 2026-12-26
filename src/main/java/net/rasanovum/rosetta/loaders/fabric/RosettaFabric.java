@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.rasanovum.rosetta.event.ServerHooks;
@@ -20,6 +21,7 @@ public final class RosettaFabric implements ModInitializer {
     public void onInitialize() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ServerHooks.playerJoined(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerHooks.playerLeft(handler.player));
+        EntityTrackingEvents.START_TRACKING.register((entity, player) -> ServerHooks.entityTracked(player, entity));
         ServerTickEvents.END_SERVER_TICK.register(server -> server.getAllLevels().forEach(ServerHooks::serverLevelTick));
         ServerLifecycleEvents.SERVER_STARTING.register(ServerHooks::serverStarting);
         ServerLifecycleEvents.SERVER_STARTED.register(ServerHooks::serverStarted);

@@ -6,9 +6,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+
+import net.rasanovum.rosetta.Rosetta;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -39,12 +42,24 @@ public final class ServerHooks {
     public static void serverLevelTick(ServerLevel level) { CALLBACKS.forEach(c -> c.onServerLevelTick(level)); }
     public static void serverStarting(MinecraftServer server) { CALLBACKS.forEach(c -> c.onServerStarting(server)); }
     public static void serverStarted(MinecraftServer server) { CALLBACKS.forEach(c -> c.onServerStarted(server)); }
-    public static void serverStopping(MinecraftServer server) { CALLBACKS.forEach(c -> c.onServerStopping(server)); }
+    public static void serverStopping(MinecraftServer server) {
+        for (Callbacks callbacks : CALLBACKS) {
+            try {
+                callbacks.onServerStopping(server);
+            } catch (Exception error) {
+                Rosetta.LOGGER.error("Server shutdown callback failed for {}", callbacks.getClass().getName(), error);
+            }
+        }
+    }
+
     public static void dataPackReloaded(MinecraftServer server) { CALLBACKS.forEach(c -> c.onDataPackReload(server)); }
     public static void playerChangedDimension(ServerPlayer player) { CALLBACKS.forEach(c -> c.onPlayerChangedDimension(player)); }
     public static boolean hasChunkSentListeners() { return !CHUNK_SENT_CALLBACKS.isEmpty(); }
     public static void chunkSent(ServerPlayer player, ServerLevel level, LevelChunk chunk) {
         CHUNK_SENT_CALLBACKS.forEach(c -> c.onChunkSent(player, level, chunk));
+    }
+    public static void entityTracked(ServerPlayer player, Entity entity) {
+        CALLBACKS.forEach(c -> c.onEntityTracked(player, entity));
     }
     public static void chunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) { CALLBACKS.forEach(c -> c.onChunkUnwatched(player, level, pos)); }
     public static void commandsSent(ServerPlayer player) { if (player != null) CALLBACKS.forEach(c -> c.onCommandsSent(player)); }
@@ -66,6 +81,7 @@ public final class ServerHooks {
         default void onDataPackReload(MinecraftServer server) {}
         default void onPlayerChangedDimension(ServerPlayer player) {}
         default void onChunkSent(ServerPlayer player, ServerLevel level, LevelChunk chunk) {}
+        default void onEntityTracked(ServerPlayer player, Entity entity) {}
         default void onChunkUnwatched(ServerPlayer player, ServerLevel level, ChunkPos pos) {}
         default boolean beforeBlockBreak(LevelAccessor level, BlockPos pos, ServerPlayer player) { return true; }
         default void onCommandsSent(ServerPlayer player) {}

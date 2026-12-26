@@ -139,6 +139,16 @@ public final class ClientCompat {
         //?}
     }
 
+    /** Releases a registered texture on the render thread. */
+    public static void releaseTexture(TextureManager manager, ResourceLocation id) {
+        //? if <1.20 {
+        /*var texture = manager.getTexture(id, null);
+        // Legacy release deletes the GL ID only. setPixels closes and detaches the old image.
+        if (texture instanceof DynamicTexture dynamic) dynamic.setPixels(null);
+        *///?}
+        manager.release(id);
+    }
+
     public static ResourceLocation registerTexture(TextureManager textureManager, String namespace, String label, DynamicTexture texture) {
         //? if >=26.1 {
         /*ResourceLocation id = RegistryCompat.getLocation(namespace, label);

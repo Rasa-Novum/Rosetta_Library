@@ -1,6 +1,13 @@
 package net.rasanovum.rosetta.util;
 
+//? if >=1.19.3 {
+import net.minecraft.core.registries.Registries;
+//?} else {
+/*import net.minecraft.core.Registry;*/
+//?}
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 
 /** Identifier and registry helpers. */
 public final class RegistryCompat {
@@ -52,7 +59,15 @@ public final class RegistryCompat {
         //?}
     }
 
-    public static ResourceLocation keyLocation(net.minecraft.resources.ResourceKey<?> key) {
+    public static ResourceKey<Level> dimensionKey(ResourceLocation id) {
+        //? if >=1.19.3 {
+        return ResourceKey.create(Registries.DIMENSION, id);
+        //?} else {
+        /*return ResourceKey.create(Registry.DIMENSION_REGISTRY, id);*/
+        //?}
+    }
+
+    public static ResourceLocation keyLocation(ResourceKey<?> key) {
         //? if >=26.1 {
         /*return key.identifier();
         *///?} else {

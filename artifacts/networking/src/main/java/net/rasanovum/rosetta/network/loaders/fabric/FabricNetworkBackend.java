@@ -33,7 +33,11 @@ public final class FabricNetworkBackend implements NetworkBackend {
         //?} else {
         /*ServerPlayNetworking.registerGlobalReceiver(definition.id(), (server, player, listener, buffer, responseSender) -> {
             T packet = definition.reader().apply(buffer);
-            server.execute(() -> definition.serverboundHandler().handle(packet, player));
+            server.execute(() -> {
+                if (listener.player == player && player.connection == listener && !player.isRemoved()) {
+                    definition.serverboundHandler().handle(packet, player);
+                }
+            });
         });
         *///?}
     }
@@ -127,7 +131,7 @@ public final class FabricNetworkBackend implements NetworkBackend {
             ClientPlayNetworking.registerGlobalReceiver(definition.id(), (client, listener, buffer, responseSender) -> {
                 T packet = definition.reader().apply(buffer);
                 client.execute(() -> {
-                    if (client.level != null && client.player != null) {
+                    if (client.getConnection() == listener && client.level != null && client.player != null) {
                         definition.clientboundHandler().handle(packet, client.player);
                     }
                 });

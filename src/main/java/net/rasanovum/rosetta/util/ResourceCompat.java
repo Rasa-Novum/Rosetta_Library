@@ -20,6 +20,14 @@ public final class ResourceCompat {
         //?}
     }
 
+    public static boolean hasResource(ResourceManager manager, ResourceLocation location) {
+        //? if <1.19 {
+        /*return manager.hasResource(location);
+        *///?} else {
+        return manager.getResource(location).isPresent();
+        //?}
+    }
+
     public static InputStream open(ResourceManager manager, ResourceLocation location) throws IOException {
         //? if <1.19 {
         /*var resource = manager.getResource(location);

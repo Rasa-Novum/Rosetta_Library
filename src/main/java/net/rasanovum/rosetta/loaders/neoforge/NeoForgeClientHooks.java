@@ -13,6 +13,7 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.rasanovum.rosetta.event.ClientHooks;
 import net.rasanovum.rosetta.event.ClientRenderHooks;
 import net.rasanovum.rosetta.entrypoint.RosettaEntrypoints;
@@ -31,6 +32,9 @@ public final class NeoForgeClientHooks {
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::playerLogin);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::playerLogout);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::clientTick);
+        NeoForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> {
+            if (e.getLevel().isClientSide()) ClientHooks.entityUntracked(e.getEntity());
+        });
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::gameStopping);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientHooks::renderHud);
         // 26.3 translucent stages run inside an active render pass; overlays upload at AfterLevel.

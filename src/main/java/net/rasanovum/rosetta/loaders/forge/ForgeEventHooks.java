@@ -4,6 +4,7 @@ package net.rasanovum.rosetta.loaders.forge;
 /*import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
@@ -33,22 +34,22 @@ public final class ForgeEventHooks {
 
     private ForgeEventHooks() {}
 
-    @SubscribeEvent
-    public static void playerJoined(PlayerEvent.PlayerLoggedInEvent event) {
+    private static Player player(PlayerEvent event) {
         //? if <1.19 {
-        if (event.getPlayer() instanceof ServerPlayer player) ServerHooks.playerJoined(player);
+        return event.getPlayer();
         //?} else {
-        if (event.getEntity() instanceof ServerPlayer player) ServerHooks.playerJoined(player);
+        return event.getEntity();
         //?}
     }
 
     @SubscribeEvent
+    public static void playerJoined(PlayerEvent.PlayerLoggedInEvent event) {
+        if (player(event) instanceof ServerPlayer player) ServerHooks.playerJoined(player);
+    }
+
+    @SubscribeEvent
     public static void playerLeft(PlayerEvent.PlayerLoggedOutEvent event) {
-        //? if <1.19 {
-        if (event.getPlayer() instanceof ServerPlayer player) ServerHooks.playerLeft(player);
-        //?} else {
-        if (event.getEntity() instanceof ServerPlayer player) ServerHooks.playerLeft(player);
-        //?}
+        if (player(event) instanceof ServerPlayer player) ServerHooks.playerLeft(player);
     }
 
     @SubscribeEvent
@@ -90,12 +91,13 @@ public final class ForgeEventHooks {
     }
 
     @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (player(event) instanceof ServerPlayer player) ServerHooks.entityTracked(player, event.getTarget());
+    }
+
+    @SubscribeEvent
     public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
-        //? if <1.19 {
-        if (event.getPlayer() instanceof ServerPlayer player) ServerHooks.playerChangedDimension(player);
-        //?} else {
-        if (event.getEntity() instanceof ServerPlayer player) ServerHooks.playerChangedDimension(player);
-        //?}
+        if (player(event) instanceof ServerPlayer player) ServerHooks.playerChangedDimension(player);
     }
 
     @SubscribeEvent
