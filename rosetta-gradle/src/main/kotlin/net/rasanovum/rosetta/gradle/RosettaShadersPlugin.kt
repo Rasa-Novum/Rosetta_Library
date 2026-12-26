@@ -148,10 +148,8 @@ abstract class GenerateRosettaShaders : DefaultTask() {
     vec3 ModelOffset;
 };""")
                 }
-            } else if (minecraftVersion.get() == "1.18.2") {
+            } else {
                 text = expandIncludes(root, file, linkedSetOf(), false)
-            } else if (path in legacyImports.get() && legacyImportNamespace.get().isNotEmpty()) {
-                text = text.replace("#moj_import \"", "#moj_import \"${legacyImportNamespace.get()}:")
             }
             text
         }
