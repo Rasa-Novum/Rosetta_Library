@@ -9,7 +9,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 //?} else {
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -63,7 +63,7 @@ public final class NeoForgeEventHooks {
 
     @SubscribeEvent
     public static void dataPackReloaded(TagsUpdatedEvent event) {
-        //? if >=26.2 {
+        //? if >=26.1 {
         if (!(event instanceof TagsUpdatedEvent.ServerDataLoad)) return;
         //?} else {
         if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) return;
@@ -96,7 +96,7 @@ public final class NeoForgeEventHooks {
     }
 
     @SubscribeEvent
-    //? if >=26.2 {
+    //? if >=26.1 {
     public static void blockBreak(BreakBlockEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player &&
                 !ServerHooks.beforeBlockBreak(event.getLevel(), event.getPos(), player)) {
