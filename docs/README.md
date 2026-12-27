@@ -1,4 +1,4 @@
-# Rosetta 0.2.4
+# Rosetta 0.2.4.1
 
 [Setup](setup.md) · [Build from source](building.md) · [Gradle plugins](gradle/README.md)
 
