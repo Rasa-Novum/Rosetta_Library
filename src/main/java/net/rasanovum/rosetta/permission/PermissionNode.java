@@ -7,6 +7,7 @@ import net.rasanovum.rosetta.util.EntityCompat;
 
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 //? if fabric {
 import net.fabricmc.fabric.api.util.TriState;
@@ -29,6 +30,12 @@ import net.minecraftforge.server.permission.nodes.PermissionTypes;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.exceptions.UnregisteredPermissionException;
 import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
+//? if >=26.4 {
+import net.minecraft.server.permissions.PermissionSetSupplier;
+import net.neoforged.neoforge.server.permission.nodes.PermissionDynamicContext;
+import net.neoforged.neoforge.server.permission.nodes.PermissionNode.PermissionResolver;
+import java.util.UUID;
+//?}
 //?}
 *///?}
 
@@ -67,10 +74,26 @@ public final class PermissionNode {
         //?} else {
         nativeNode = new net.neoforged.neoforge.server.permission.nodes.PermissionNode<>(
                 namespace, path, PermissionTypes.BOOLEAN,
+                //? if >=26.4 {
+                (PlayerResolver<Boolean>)
+                //?}
                 (player, uuid, context) -> nativeDefault(player));
         //?}
         *///?}
     }
+
+    //? if neoforge && >=26.4 {
+    /*// NeoForge 26.4.1 passes ParseContext.of(player) where 26.4 passed the player directly.
+    // Keep both erased signatures in the same jar so either loader can invoke the resolver.
+    @FunctionalInterface
+    private interface PlayerResolver<T> extends PermissionResolver<T> {
+        T resolve(ServerPlayer player, UUID uuid, PermissionDynamicContext<?>... context);
+
+        default T resolve(PermissionSetSupplier source, UUID uuid, PermissionDynamicContext<?>... context) {
+            return resolve(source instanceof SenderContext sender ? sender.player() : null, uuid, context);
+        }
+    }
+    *///?}
 
     public String id() {
         return id;
@@ -103,6 +126,15 @@ public final class PermissionNode {
             if (value != null) return value;
         }
         return fallback.getAsBoolean();
+    }
+
+    /** Pass directly to Brigadier's requires so Minecraft can convert the command tree. */
+    public Predicate<CommandSourceStack> requirement() {
+        //? if >=26.4 {
+        /*return new CommandPermission<>(this);
+        *///?} else {
+        return this::test;
+        //?}
     }
 
     public boolean test(CommandSourceStack source) {

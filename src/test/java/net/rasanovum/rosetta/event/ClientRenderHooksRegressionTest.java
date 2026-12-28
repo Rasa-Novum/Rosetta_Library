@@ -8,6 +8,16 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ClientRenderHooksRegressionTest {
+    //? if fabric && >=26.4 {
+    /*@Test
+    void appliesHudWrapperAndPictureInPictureAccessor() throws ClassNotFoundException {
+        // Transform the HUD call site without initializing the renderer or opening a window.
+        Class.forName("net.minecraft.client.gui.Gui", false, getClass().getClassLoader());
+        assertTrue(net.rasanovum.rosetta.mixin.client.PictureInPictureRendererAccessor.class.isAssignableFrom(
+                net.minecraft.client.gui.render.pip.PictureInPictureRenderer.class));
+    }
+    *///?}
+
     @Test
     void wrapsOnceInRegistrationOrderAndUnwindsOnFailure() throws ReflectiveOperationException {
         var hud = ClientRenderHooks.class.getDeclaredField("hud");

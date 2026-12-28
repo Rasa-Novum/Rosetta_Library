@@ -8,8 +8,8 @@
   "id": "rosetta_resources",
   "version": "${version}",
   "name": "${mod_name}",
-  "description": ${mod_description},
-  "authors": ${mod_authors},
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
   "license": "${mod_license}",
   "environment": "*",
   "depends": {

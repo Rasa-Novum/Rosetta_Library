@@ -7,17 +7,21 @@ object PackMetadata {
     fun formatFields(version: String, loader: String): String =
         forTarget(version, loader, "resources").entrySet().joinToString(", ") { (key, value) -> "\"$key\": $value" }
 
+    private val formatsByVersion = mapOf(
+        "1.18.2" to (9 to 8),
+        "1.19.2" to (10 to 9),
+        "1.20.1" to (15 to 15),
+        "1.21.1" to (48 to 34),
+        "26.1" to (101 to 84),
+        "26.2" to (107 to 88),
+        "26.3" to (121 to 97),
+        "26.4" to (129 to 104),
+    )
+    internal val versions get() = formatsByVersion.keys
+
     internal fun forTarget(version: String, loader: String, kind: String): JsonObject {
-        val formats = when (version) {
-            "1.18.2" -> 9 to 8
-            "1.19.2" -> 10 to 9
-            "1.20.1" -> 15 to 15
-            "1.21.1" -> 48 to 34
-            "26.1" -> 101 to 84
-            "26.2" -> 107 to 88
-            "26.3" -> 121 to 97
-            else -> error("Unsupported Minecraft version '$version'; add a verified format adapter first")
-        }
+        val formats = formatsByVersion[version]
+            ?: error("Unsupported Minecraft version '$version'; add a verified format adapter first")
         val pack = JsonObject()
         val dataMinor = if (version == "26.1" || version == "26.2") 1 else 0
         val resourceMinor = if (version == "26.3") 1 else 0

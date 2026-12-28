@@ -1,12 +1,12 @@
-# Rosetta 0.2.4.2
+# Rosetta API guides
 
 [Setup](setup.md) · [Build from source](building.md) · [Gradle plugins](gradle/README.md)
 
-| Artifact | Guide | Requires |
-| --- | --- | --- |
-| `rosetta` | [Registration, permissions, NBT, teleportation and rendering](core/README.md) | Base library |
-| `rosetta-networking` | [Packet handlers, paging, buffers and snapshot requests](networking/README.md) | Core |
-| `rosetta-attachments` | [Persistent values and client sync](attachments/README.md) | Core, networking |
-| `rosetta-config` | [Server settings](config/README.md) | Core, bundled MidnightLib, networking for sync |
-| `rosetta-resources` | [Runtime resource edits](resources/README.md) | Core |
-| `rosetta-resources-sync` | [Datapack snapshots](resources-sync/README.md) | Core, networking, resources |
+| Guide | Maven artifact | Loader mod ID | Requires |
+| --- | --- | --- | --- |
+| [Core](core/README.md) | `rosetta` | `rosetta_library` | — |
+| [Networking](networking/README.md) | `rosetta-networking` | `rosetta_networking` | Core |
+| [Attachments](attachments/README.md) | `rosetta-attachments` | `rosetta_attachments` | Core, networking |
+| [Config](config/README.md) | `rosetta-config` | `rosetta_config` | Core, bundled MidnightLib, networking for sync |
+| [Resources](resources/README.md) | `rosetta-resources` | `rosetta_resources` | Core |
+| [Resources Sync](resources-sync/README.md) | `rosetta-resources-sync` | `rosetta_resources_sync` | Core, networking, resources |

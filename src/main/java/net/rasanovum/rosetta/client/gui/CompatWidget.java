@@ -12,7 +12,12 @@ import java.util.function.BooleanSupplier;
 public abstract class CompatWidget extends AbstractWidget {
     protected CompatWidget(int x, int y, int width, int height, Component text) { super(x, y, width, height, text); }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractWidgetRenderState(GuiGraphics graphics) {
+        GuiCompat.drawWidget(graphics, this::drawWidget);
+    }
+    *///?} else if >=26.1 {
     /*@Override
     public void extractWidgetRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         drawWidget(graphics, mouseX, mouseY, partialTick);

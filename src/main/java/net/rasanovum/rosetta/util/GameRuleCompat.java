@@ -9,8 +9,14 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 //? if >=26.1 {
-/*import com.mojang.brigadier.arguments.BoolArgumentType;
+/*//? if >=26.4 {
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+//?} else {
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+//?}
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -97,14 +103,24 @@ public final class GameRuleCompat {
     //? if >=26.1 && neoforge {
     /*private Key<Integer> registerModernInt(String name, Category category, int defaultValue) {
         DeferredHolder<GameRule<?>, GameRule<Integer>> holder = gameRules.register(name, () -> new GameRule<>(
-                modernCategory(category), GameRuleType.INT, IntegerArgumentType.integer(),
+                modernCategory(category), GameRuleType.INT,
+                //? if >=26.4 {
+                new IntegerArgument(MinMaxBounds.Bounds.any()),
+                //?} else {
+                IntegerArgumentType.integer(),
+                //?}
                 GameRuleTypeVisitor::visitInteger, Codec.INT, value -> value, defaultValue, FeatureFlagSet.of()));
         return wrapModern(holder::get);
     }
 
     private Key<Boolean> registerModernBool(String name, Category category, boolean defaultValue) {
         DeferredHolder<GameRule<?>, GameRule<Boolean>> holder = gameRules.register(name, () -> new GameRule<>(
-                modernCategory(category), GameRuleType.BOOL, BoolArgumentType.bool(),
+                modernCategory(category), GameRuleType.BOOL,
+                //? if >=26.4 {
+                BooleanArgument.INSTANCE,
+                //?} else {
+                BoolArgumentType.bool(),
+                //?}
                 GameRuleTypeVisitor::visitBoolean, Codec.BOOL, value -> value ? 1 : 0, defaultValue, FeatureFlagSet.of()));
         return wrapModern(holder::get);
     }

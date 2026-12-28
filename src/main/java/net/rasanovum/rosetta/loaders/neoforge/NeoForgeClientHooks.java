@@ -9,7 +9,11 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+//? if >=26.4 {
+/^import net.neoforged.neoforge.client.event.RenderHudEvent;
+^///?} else {
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+//?}
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
@@ -51,8 +55,13 @@ public final class NeoForgeClientHooks {
     private static void playerLogout(ClientPlayerNetworkEvent.LoggingOut event) { ClientHooks.disconnected(); }
     private static void clientTick(ClientTickEvent.Post event) { ClientHooks.endClientTick(); }
     private static void gameStopping(GameShuttingDownEvent event) { ClientHooks.clientStopping(); }
+    //? if >=26.4 {
+    /^private static void renderHud(RenderHudEvent.Post event) {
+        ClientRenderHooks.renderHud(event.getGuiGraphics());
+    ^///?} else {
     private static void renderHud(RenderGuiEvent.Post event) {
         ClientRenderHooks.renderHud(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        //?}
     }
 
     private static void renderWorld(RenderLevelStageEvent event) {
@@ -69,23 +78,19 @@ public final class NeoForgeClientHooks {
 
     //? if >=26.1 {
     /^private static void renderWorldModern(RenderLevelStageEvent event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level != null && minecraft.player != null) {
-            //? if >=26.3 {
-            // LevelRenderer has already restored the model-view stack at AfterLevel.
-            var modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
-            modelView.pushMatrix();
+        //? if >=26.3 {
+        // LevelRenderer has already restored the model-view stack at AfterLevel.
+        var modelView = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        try {
             modelView.mul(event.getModelViewMatrix());
-            try {
             //?}
-                ClientRenderHooks.renderWorld(event.getPoseStack(), minecraft.level, minecraft.player,
-                        minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false), null);
-            //? if >=26.3 {
-            } finally {
-                modelView.popMatrix();
-            }
-            //?}
+            ClientRenderHooks.renderWorld(event.getPoseStack());
+        //? if >=26.3 {
+        } finally {
+            modelView.popMatrix();
         }
+        //?}
     }^/
     //?}
 }

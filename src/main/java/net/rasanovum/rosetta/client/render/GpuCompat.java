@@ -8,6 +8,9 @@ import org.lwjgl.opengl.GL11;
 /*import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.platform.NativeImage;
+//? if >=26.4 {
+import net.minecraft.client.renderer.RenderPassLayouts;
+//?}
 //? if >=26.3 {
 import com.mojang.renderpearl.api.textures.GpuTexture;
 //?} else {
@@ -98,7 +101,9 @@ public final class GpuCompat {
     }
 
     public static void writeTexture(CommandEncoder encoder, GpuTexture texture, NativeImage image, int x, int y) {
-        //? if >=26.2 {
+        //? if >=26.4 {
+        image.writeToGpuTexture(encoder, texture, 0, 0, x, y);
+        //?} else if >=26.2 {
         encoder.writeToTexture(texture, image, 0, 0, x, y);
         //?} else {
         encoder.writeToTexture(texture, image, 0, 0, x, y, image.getWidth(), image.getHeight(), 0, 0);
@@ -117,7 +122,10 @@ public final class GpuCompat {
 
     public static RenderPass renderPass(CommandEncoder encoder, Supplier<String> label,
             GpuTextureView color, GpuTextureView depth) {
-        //? if >=26.2 {
+        //? if >=26.4 {
+        return encoder.createRenderPass(label, depth == null ? RenderPassLayouts.COLOR_ONLY : RenderPassLayouts.COLOR_DEPTH,
+                color, Optional.empty(), depth, OptionalDouble.empty());
+        //?} else if >=26.2 {
         return encoder.createRenderPass(label, color, Optional.empty(), depth, OptionalDouble.empty());
         //?} else {
         return encoder.createRenderPass(label, color, OptionalInt.empty(), depth, OptionalDouble.empty());
@@ -125,7 +133,9 @@ public final class GpuCompat {
     }
 
     public static void setPipeline(RenderPass pass, RenderPipeline pipeline) {
-        //? if >=26.3 {
+        //? if >=26.4 {
+        pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
+        //?} else if >=26.3 {
         pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
         //?} else {
         pass.setPipeline(pipeline);

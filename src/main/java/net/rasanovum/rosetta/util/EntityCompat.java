@@ -2,6 +2,7 @@ package net.rasanovum.rosetta.util;
 //? if >=26.1 {
 /*import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSet;
 *///?}
 
 import java.util.Set;
@@ -82,9 +83,15 @@ public final class EntityCompat {
         }
     }
 
+    //? if >=26.1 {
+    /*public static boolean hasPermission(PermissionSet permissions, int requiredLevel) {
+        return permissions.hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(requiredLevel)));
+    }
+    *///?}
+
     public static boolean hasPermission(Player player, int requiredLevel) {
         //? if >=26.1 {
-        /*return player.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(requiredLevel)));
+        /*return hasPermission(player.permissions(), requiredLevel);
         *///?} else {
         return player.hasPermissions(requiredLevel);
         //?}
@@ -92,7 +99,7 @@ public final class EntityCompat {
 
     public static boolean hasPermission(net.minecraft.commands.CommandSourceStack source, int requiredLevel) {
         //? if >=26.1 {
-        /*return source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(requiredLevel)));
+        /*return hasPermission(source.permissions(), requiredLevel);
         *///?} else {
         return source.hasPermission(requiredLevel);
         //?}

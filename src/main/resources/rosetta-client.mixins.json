@@ -12,6 +12,7 @@
     "CreativeModeTabsAccessor",
     "ClientInputAccessor",
     "AbstractTextureSamplerAccessor",
+    "TextureResourcesMixin",
     "PictureInPictureRendererAccessor",
     "ClientLevelMixin",
     "MovementInputMixin",

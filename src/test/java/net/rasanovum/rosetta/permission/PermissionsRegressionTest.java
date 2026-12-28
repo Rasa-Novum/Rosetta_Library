@@ -60,7 +60,7 @@ class PermissionsRegressionTest {
     @Test
     void integratesWithBrigadierAndRejectsNullSubjects() {
         PermissionNode node = Permissions.register("testmod.brigadier", 2);
-        var command = LiteralArgumentBuilder.<CommandSourceStack>literal("test").requires(node::test).build();
+        var command = LiteralArgumentBuilder.<CommandSourceStack>literal("test").requires(node.requirement()).build();
         assertNotNull(command.getRequirement());
         assertThrows(NullPointerException.class, () -> command.getRequirement().test(null));
         Predicate<ServerPlayer> serverCheck = node::test;
@@ -68,6 +68,41 @@ class PermissionsRegressionTest {
         assertThrows(NullPointerException.class, () -> serverCheck.test(null));
         assertThrows(NullPointerException.class, () -> playerCheck.test(null));
     }
+
+    //? if >=26.4 {
+    /*@Test
+    void convertedCommandRequirementsUseVanillaLevelsForSenderlessContexts() {
+        PermissionNode node = Permissions.register("testmod.converted", 2);
+        var command = LiteralArgumentBuilder.<CommandSourceStack>literal("test").requires(node.requirement()).build();
+        assertTrue(command.getRequirement() instanceof CommandPermission<?>);
+        //? if fabric {
+        var converted = CommandProbe.convert(command.getRequirement());
+        assertFalse(CommandProbe.allowed(command, net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS));
+        assertTrue(CommandProbe.allowed(command, net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS));
+        //?} else {
+        var converted = ((CommandPermission<?>) command.getRequirement()).forAnySource();
+        //?}
+        assertSame(node, ((CommandPermission<?>) converted).node());
+        assertFalse(converted.test(() -> net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS));
+        assertTrue(converted.test(() -> net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS));
+        assertTrue(converted.test(() -> permission -> permission instanceof net.minecraft.server.permissions.Permission.HasCommandLevel level
+                && level.level().id() == 2));
+    }
+    //? if fabric {
+    private static class CommandProbe extends net.minecraft.commands.CommandBox<net.minecraft.commands.ParseContext> {
+        private CommandProbe() { super(new com.mojang.brigadier.CommandDispatcher<>()); }
+
+        static Predicate<net.minecraft.server.permissions.PermissionSetSupplier> convert(Predicate<CommandSourceStack> requirement) {
+            return convertNodePermissionCheck(requirement);
+        }
+
+        static boolean allowed(com.mojang.brigadier.tree.CommandNode<CommandSourceStack> command,
+                               net.minecraft.server.permissions.PermissionSet permissions) {
+            return canNodeRun(command, () -> permissions);
+        }
+    }
+    //?}
+    *///?}
 
     @Test
     void synchronizationIsOptInAndSnapshotsPreserveRegistrationOrder() {

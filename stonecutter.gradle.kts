@@ -5,28 +5,16 @@ import org.gradle.api.tasks.Sync
 plugins {
     id("dev.kikugie.stonecutter")
     id("net.rasanovum.rosetta.stonecutter")
-    id("fabric-loom") version "1.17.20" apply false
+    id("fabric-loom") version "1.19.7" apply false
     id("net.neoforged.moddev") version "2.0.147" apply false
     id("net.neoforged.moddev.legacyforge") version "2.0.147" apply false
 }
 
 stonecutter.active("1.21.1-fabric")
 
-val releaseTargets = listOf(
-    "1.18.2-forge",
-    "1.19.2-forge",
-    "26.3-fabric",
-    "26.3-neoforge",
-    "1.20.1-fabric",
-    "1.20.1-forge",
-    "1.21.1-fabric",
-    "1.21.1-neoforge",
-    "26.2-fabric",
-    "26.2-neoforge",
-    "26.1-fabric",
-    "26.1-neoforge",
-)
-
+val releaseTargets = childProjects.values
+    .filter { it.projectDir.parentFile == file("versions") }
+    .map { it.name }
 
 val cleanReleaseArtifacts = tasks.register<Delete>("cleanReleaseArtifacts") {
     delete(layout.buildDirectory.dir("release"))

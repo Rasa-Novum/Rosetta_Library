@@ -3,8 +3,8 @@
   "id": "rosetta_library",
   "version": "${version}",
   "name": "${mod_name}",
-  "description": ${mod_description},
-  "authors": ${mod_authors},
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
   "contact": {
     "homepage": "${mod_homepage}",
     "sources": "${mod_sources}",

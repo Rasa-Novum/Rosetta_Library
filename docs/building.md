@@ -1,12 +1,12 @@
 # Building Rosetta
 
-Run the wrapper from the repository root. [`settings.gradle.kts`](../settings.gradle.kts) lists targets and maps `artifacts/<module>` to `:<module>`.
+Run the wrapper from the repository root with [JDK 25](../gradle/gradle-daemon-jvm.properties).
 
 ```powershell
 .\gradlew.bat buildAllArtifacts
-.\gradlew.bat :networking:26.3-fabric:build
-.\gradlew.bat :networking:1.21.1-fabric:test :1.21.1-fabric:test
 ```
+
+For one [target](../versions/), use `:<target>:build` for core or `:<module>:<target>:build` for an optional module. Substitute `test` for `build` to run tests.
 
 | Task | Output |
 | --- | --- |

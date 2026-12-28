@@ -11,7 +11,12 @@ import net.minecraft.client.gui.components.EditBox;
 public abstract class CompatEditBox extends EditBox {
     protected CompatEditBox(net.minecraft.client.gui.Font font, int x, int y, int width, int height, Component text) { super(font, x, y, width, height, text); }
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractWidgetRenderState(GuiGraphics graphics) {
+        GuiCompat.drawWidget(graphics, this::drawWidget);
+    }
+    *///?} else if >=26.1 {
     /*@Override
     public void extractWidgetRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         drawWidget(graphics, mouseX, mouseY, partialTick);

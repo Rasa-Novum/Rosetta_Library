@@ -27,6 +27,17 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RuneweaverDispatchRegressionTest {
+    //? if >=1.19 {
+    @Test
+    void resourceListWrappersAcceptVanillaFilters() {
+        try (var manager = new net.minecraft.server.packs.resources.MultiPackResourceManager(
+                net.minecraft.server.packs.PackType.SERVER_DATA, List.of())) {
+            assertTrue(manager.listResources("recipes", id -> true).isEmpty());
+            assertTrue(manager.listResourceStacks("recipes", id -> true).isEmpty());
+        }
+    }
+    //?}
+
     @Test
     void skipsUnrelatedFilesAndUpdatesWhenHandlersChange() {
         var probeCodec = new net.rasanovum.runeweaver.util.interfaces.RuneweaverCodec<JsonElement>() {

@@ -150,7 +150,13 @@ public final class ClientCompat {
     public static ResourceLocation registerTexture(TextureManager textureManager, String namespace, String label, DynamicTexture texture) {
         //? if >=26.1 {
         /*ResourceLocation id = RegistryCompat.getLocation(namespace, label);
+        //? if >=26.4 {
+        textureManager.registerProvider(id, texture);
+        // Entries are lazy. Realize this one so release, replacement and shutdown close it even before first draw.
+        textureManager.getTexture(id);
+        //?} else {
         textureManager.register(id, texture);
+        //?}
         return id;
         *///?} else {
         return textureManager.register(label, texture);

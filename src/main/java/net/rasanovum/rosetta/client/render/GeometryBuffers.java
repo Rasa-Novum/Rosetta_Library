@@ -68,7 +68,7 @@ public final class GeometryBuffers implements AutoCloseable {
                         target.getColorTextureView(), target.getDepthTextureView())) {
                     prepared.drawFromBuffer(info, pass);
                 }
-                encoder.submit();
+                GpuCompat.submit(encoder);
             }
             //?} else {
             if (info != null) activeType.prepare().drawFromBuffer(info);

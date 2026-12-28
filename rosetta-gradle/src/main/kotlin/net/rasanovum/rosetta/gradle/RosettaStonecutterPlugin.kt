@@ -60,6 +60,18 @@ private fun StonecutterBuildExtension.common() {
     legacy1182()
     val modern = eval(node.metadata.version, ">=26.1")
     constants.put("mc_26", modern)
+    // Older client callbacks bounded their source to a vanilla type removed in 26.4.
+    replacements.regex {
+        direction.set(true)
+        replace("""\s+extends\s+(?:net\.minecraft\.commands\.)?SharedSuggestionProvider\s*>(?=\s+void\s+registerCommands\s*\(\s*(?:com\.mojang\.brigadier\.)?CommandDispatcher\s*<)""",
+            ">", "(?!)", "")
+    }
+    if (eval(node.metadata.version, ">=26.4")) {
+        replacements.regex {
+            direction.set(true)
+            replace("""import\s+net\.minecraft\.commands\.SharedSuggestionProvider\s*;""", " ", "(?!)", "")
+        }
+    }
     rename("26.1", "ResourceLocation", "Identifier")
     replacements.regex {
         direction.set(modern)
@@ -80,6 +92,19 @@ private fun StonecutterBuildExtension.legacy1192Registries() {
 }
 
 private fun StonecutterBuildExtension.rendering() {
+    rename("26.4", "net.minecraft.client.renderer.texture.DynamicTexture", "net.rasanovum.rosetta.client.render.DynamicTexture")
+    if (eval(node.metadata.version, ">=26.4")) {
+        replacements.regex {
+            direction.set(true)
+            replace("""\bAbstractTexture\b""", "TextureHandle", "(?!)", "")
+        }
+        // Only adapt a view and sampler read from the same texture, leaving unrelated getters alone.
+        replacements.regex {
+            direction.set(true)
+            replace("""\b(\w+)\.getTextureView\(\),\s*\1\.getSampler\(\)""",
+                "$1.textureView(), $1.sampler()", "(?!)", "")
+        }
+    }
     val packages = linkedMapOf(
         "buffers.GpuBuffer" to "buffers.GpuBuffer",
         "buffers.GpuBufferSlice" to "buffers.GpuBufferSlice",
@@ -100,7 +125,15 @@ private fun StonecutterBuildExtension.rendering() {
         "PrimitiveTopology" to "pipeline.PrimitiveTopology",
         "GpuFormat" to "GpuFormat"
     )
-    packages.forEach { (old, new) -> rename("26.3", "com.mojang.blaze3d.$old", "com.mojang.renderpearl.api.$new") }
+    packages.forEach { (old, new) ->
+        // These two types moved back to Blaze3D in 26.4.
+        val renderPearl = eval(node.metadata.version, ">=26.3") &&
+            (old !in setOf("pipeline.RenderPipeline", "vertex.VertexFormat") || eval(node.metadata.version, "<26.4"))
+        replacements.string {
+            direction.set(renderPearl)
+            replace("com.mojang.blaze3d.$old", "com.mojang.renderpearl.api.$new")
+        }
+    }
 }
 
 private fun StonecutterBuildExtension.renderingMethods() {

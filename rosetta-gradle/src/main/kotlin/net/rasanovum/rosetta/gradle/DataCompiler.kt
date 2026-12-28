@@ -29,7 +29,7 @@ internal class DataCompiler(private val version: String, private val loader: Str
         if (metadata != null) {
             fields(metadata, setOf("overrides", "native", "exclude"))
             val selectors = listOf(version, "$version-$loader")
-            val allowed = setOf("1.18.2", "1.19.2", "1.20.1", "1.21.1", "26.1", "26.2", "26.3")
+            val allowed = PackMetadata.versions
                 .flatMap { listOf(it, "$it-fabric", "$it-forge", "$it-neoforge") }.toSet()
             metadata["exclude"]?.asJsonArray?.forEach { require(it.asString in allowed) { "Unknown target selector $it" } }
             for (name in listOf("overrides", "native")) metadata[name]?.asJsonObject?.keySet()?.forEach {

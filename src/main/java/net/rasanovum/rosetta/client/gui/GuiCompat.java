@@ -20,6 +20,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -31,10 +32,30 @@ import com.mojang.math.Axis;
 //?}
 
 import java.util.List;
+import java.util.Optional;
 
 public class GuiCompat {
 
     private GuiCompat() {}
+
+    //? if >=26.4 {
+    /*@FunctionalInterface
+    interface WidgetDraw {
+        void draw(GuiGraphics graphics, int mouseX, int mouseY, float partialTick);
+    }
+
+    static void drawWidget(GuiGraphics graphics, WidgetDraw widget) {
+        widget.draw(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+    }
+
+    private static net.minecraft.client.gui.GuiPipeline texturedPipeline() {
+        return net.minecraft.client.gui.GuiPipeline.TEXTURED;
+    }
+    *///?} else if >=26.1 {
+    /*private static com.mojang.blaze3d.pipeline.RenderPipeline texturedPipeline() {
+        return net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+    }
+    *///?}
 
     //? if <1.20 {
     /*public static void confirmLink(String url) {
@@ -286,7 +307,7 @@ public class GuiCompat {
 
     public static void blit(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height, int texWidth, int texHeight) {
         //? if >=26.1 {
-        /*guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, texWidth, texHeight);
+        /*guiGraphics.blit(texturedPipeline(), texture, x, y, u, v, width, height, texWidth, texHeight);
         *///?} else {
         //? if <1.20 {
         /*com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, texture);
@@ -299,7 +320,7 @@ public class GuiCompat {
 
     public static void blit(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int u, int v, int width, int height, int texWidth, int texHeight, int color) {
         //? if >=26.1 {
-        /*guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, texWidth, texHeight, color);
+        /*guiGraphics.blit(texturedPipeline(), texture, x, y, u, v, width, height, texWidth, texHeight, color);
         *///?} else {
         applyShaderColor(color);
         try {
@@ -312,7 +333,7 @@ public class GuiCompat {
 
     public static void blit(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int width, int height, int u, int v, int uWidth, int vHeight, int texWidth, int texHeight) {
         //? if >=26.1 {
-        /*guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, (float) u, (float) v, width, height, uWidth, vHeight, texWidth, texHeight);
+        /*guiGraphics.blit(texturedPipeline(), texture, x, y, (float) u, (float) v, width, height, uWidth, vHeight, texWidth, texHeight);
         *///?} else {
         //? if <1.20 {
         /*com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, texture);
@@ -325,7 +346,7 @@ public class GuiCompat {
 
     public static void blit(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int width, int height, int u, int v, int uWidth, int vHeight, int texWidth, int texHeight, int color) {
         //? if >=26.1 {
-        /*guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, (float) u, (float) v, width, height, uWidth, vHeight, texWidth, texHeight, color);
+        /*guiGraphics.blit(texturedPipeline(), texture, x, y, (float) u, (float) v, width, height, uWidth, vHeight, texWidth, texHeight, color);
         *///?} else {
         applyShaderColor(color);
         try {
@@ -446,11 +467,14 @@ public class GuiCompat {
     }
 
     public static Style firstHoverStyle(Component component) {
-        for (Component sibling : component.toFlatList(net.minecraft.network.chat.Style.EMPTY)) {
-            Style style = sibling.getStyle();
-            if (style.getHoverEvent() != null) return style;
-        }
-        return null;
+        FormattedText.StyledContentConsumer<Style> hover = (style, text) ->
+                !text.isEmpty() && style.getHoverEvent() != null ? Optional.of(style) : Optional.empty();
+        //? if >=26.4 {
+        /*// Bounded visits return the supplied terminator when the text limit is reached.
+        return component.visit(hover, Style.EMPTY, Style.EMPTY).filter(style -> style != Style.EMPTY).orElse(null);
+        *///?} else {
+        return component.visit(hover, Style.EMPTY).orElse(null);
+        //?}
     }
 
     public static void pushPose(GuiGraphics guiGraphics) {
@@ -601,7 +625,9 @@ public class GuiCompat {
 
     public static void renderWidget(net.minecraft.client.gui.components.AbstractWidget widget,
                                     GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*widget.extractRenderState(graphics);
+        *///?} else if >=26.1 {
         /*widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
         *///?} else {
         widget.render(graphics, mouseX, mouseY, partialTick);

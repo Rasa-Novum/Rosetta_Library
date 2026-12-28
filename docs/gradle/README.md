@@ -1,6 +1,6 @@
 # Gradle plugins
 
-Include the plugin build in `settings.gradle.kts`. It uses Java 21 and Stonecutter 0.9.7.
+Include the [plugin build](../../rosetta-gradle/build.gradle.kts) in `settings.gradle.kts`.
 
 ```kotlin
 pluginManagement {

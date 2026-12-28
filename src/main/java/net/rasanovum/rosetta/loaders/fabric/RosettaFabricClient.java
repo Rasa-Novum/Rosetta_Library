@@ -17,6 +17,7 @@ import net.rasanovum.rosetta.util.RegistryCompat;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 //?}
+//? if <26.1
 import net.minecraft.client.Minecraft;
 import net.rasanovum.rosetta.event.ClientHooks;
 import net.rasanovum.rosetta.event.ClientRenderHooks;
@@ -50,16 +51,15 @@ public final class RosettaFabricClient implements ClientModInitializer {
         });
         //?}
 
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*HudElementRegistry.addLast(RegistryCompat.getLocation("rosetta_library:callbacks"), ClientRenderHooks::renderHud);
+        // END_MAIN still has an open pass. After close the camera matrix is active, but no pose stack is supplied.
+        LevelRenderEvents.AFTER_RENDER_PASS.register(context ->
+                ClientRenderHooks.renderWorld(new com.mojang.blaze3d.vertex.PoseStack()));
+        *///?} else if >=26.1 {
         /*HudElementRegistry.addLast(RegistryCompat.getLocation("rosetta_library:callbacks"), (graphics, deltaTracker) ->
                 ClientRenderHooks.renderHud(graphics, deltaTracker.getGameTimeDeltaPartialTick(false)));
-        LevelRenderEvents.END_MAIN.register(context -> {
-            Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.player != null && minecraft.level != null) {
-                ClientRenderHooks.renderWorld(context.poseStack(), minecraft.level, minecraft.player,
-                        minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false), null);
-            }
-        });
+        LevelRenderEvents.END_MAIN.register(context -> ClientRenderHooks.renderWorld(context.poseStack()));
         *///?} else {
         HudRenderCallback.EVENT.register((graphics, deltaTracker) -> {
             //? if <1.21 {

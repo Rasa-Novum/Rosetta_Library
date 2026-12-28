@@ -10,6 +10,7 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${prop("deps.fabric-api")}")
     implementation("me.lucko:fabric-permissions-api:${prop("deps.fabric-permissions-api")}")
     include("me.lucko:fabric-permissions-api:${prop("deps.fabric-permissions-api")}")
+    testRuntimeOnly("net.fabricmc:fabric-loader-junit:${prop("deps.loader")}")
 }
 
 apply(from = rootProject.file("gradle/rosetta-publishing.gradle.kts"))

@@ -6,7 +6,7 @@ After [plugin setup](README.md), apply the plugin to each target before dependen
 plugins { id("net.rasanovum.rosetta.local-dependencies") }
 ```
 
-Keep your Maven coordinates and remapping or bundling declarations. Put each override at `libs/local/<target>/<group>/<artifact>.jar`, omitting the version. For example, use `libs/local/26.3-fabric/net.rasanovum.rosetta/rosetta-26.3-fabric.jar`.
+Keep your Maven coordinates and remapping or bundling declarations. Put each override at `libs/local/<target>/<group>/<artifact>.jar`. For core, use `libs/local/<target>/net.rasanovum.rosetta/rosetta-<target>.jar`.
 
 | Gradle property | Default |
 | --- | --- |

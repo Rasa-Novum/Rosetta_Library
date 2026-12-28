@@ -26,17 +26,22 @@ Create `GameRuleCompat(namespace)` and declare rules with `registerBool` or `reg
 
 ## Commands
 
-Override `registerCommands` in `ServerHooks.Callbacks` for server commands or `RosettaClientEntrypoint` for local commands. Server dispatchers use `CommandSourceStack`. Client dispatchers accept `S extends SharedSuggestionProvider`.
+Override `registerCommands` on the appropriate entrypoint.
+
+- Server (`ServerHooks.Callbacks`) — `public void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher)`
+- Client (`RosettaClientEntrypoint`) — `public <S> void registerCommands(CommandDispatcher<S> dispatcher)`
 
 ## Permissions
 
-Register nodes before server startup. Use `node.test(player)` for gameplay and `.requires(node::test)` for commands. Fabric 26.2+ checks its built-in permission API before the bundled Fabric Permissions API. Unset nodes fall back to the specified vanilla permission level (0 to 4).
+Register nodes before server startup. If no provider grants or denies access, Rosetta uses the specified vanilla permission level (0–4).
 
 ```java
 static final PermissionNode EDIT = Permissions.register("example_mod.edit", 2).synced();
 ```
 
-With [networking](../networking/README.md), `synced()` refreshes the local player's result on join, dimension change, datapack reload and command tree updates. For other changes call `Permissions.sync(player)` or `Permissions.syncAll(server)`. Check permission again on the server before applying edits.
+Use `EDIT.test(player)` for gameplay and `.requires(EDIT.requirement())` for commands. Always recheck permission on the server before applying edits.
+
+With [networking](../networking/README.md), `synced()` refreshes the client on join, dimension change, datapack reload and command tree updates. For other changes call `Permissions.sync(player)` or `Permissions.syncAll(server)`.
 
 ## NBT and item data
 
@@ -50,7 +55,7 @@ With [networking](../networking/README.md), `synced()` refreshes the local playe
 
 ## Entities and worlds
 
-- `EntityCompat.tryTeleportTo(entity, level, x, y, z, yRot, xRot)` returns success. Before 1.19.3 a non-player changing dimensions gets a replacement entity. The original `teleportTo` keeps its void return type for binary compatibility.
+- `EntityCompat.tryTeleportTo(entity, level, x, y, z, yRot, xRot)` returns success. Before 1.19.3 a non-player changing dimensions gets a replacement entity.
 - `WorldCompat.getFullChunk(level, x, z)` returns a loaded chunk or null without requesting a load.
 - `BiomeCompat` adapts biome sampling and generator settings. Close files returned by `RegionFileCompat.open`.
 
@@ -60,15 +65,16 @@ With [networking](../networking/README.md), `synced()` refreshes the local playe
 
 | Entry point | Contract |
 | --- | --- |
-| `GuiCompat.blitOverlay(guiGraphics, texture, x, y, width, height, color)` | Scale the texture to a GUI rectangle with an ARGB colour. Legacy rendering preserves low alpha and restores blend and depth state. |
+| `GuiCompat.blitOverlay(guiGraphics, texture, x, y, width, height, color)` | Scale the texture to a GUI rectangle with an ARGB colour. |
 | `GuiCompat.fullscreenOverlay(guiGraphics, texture, color)` | Cover the GUI-scaled viewport. Zero alpha skips the draw. |
-| `ClientCompat.releaseTexture(manager, id)` | Release a registered texture on the render thread. On Forge 1.18.2 and 1.19.2 this also closes the dynamic texture's image. |
+| `ClientCompat.dynamicTexture(label, image)` | The texture owns the image. `ClientCompat.registerTexture` transfers ownership to the texture manager. |
+| `ClientCompat.releaseTexture(manager, id)` | Release a registered texture on the render thread. |
+| `TextureCompat.configure` | Set filtering and per-axis wrapping. Reapply after a reload replaces the texture. |
 | `GeometryBuffers` | Use `getBuffer` and `endBatch(type)` per render type, then `endFrame` after the pass. Call `close` on disconnect and shutdown. Reuse on reconnect. |
 | `GpuCompat` | Create or resize texture targets. On 26.1+ adapt buffer writes, passes and draws. Close your own resources and never retain mapped buffers after the callback. |
 | `LegacyRenderState` | Preserve legacy framebuffer and shader state across immediate draws. |
 | `ClientShaderHooks.register` | Before 26.1, register a callback that loads core shaders on resource reload. |
 | `VertexEmitter` / `TexturedQuadEmitter` | Emit vertices or textured quads. The caller controls batching and render state. |
-| `TextureCompat.configure` | Set filtering and per-axis wrapping. |
 
 ## GUI adapters
 
@@ -78,4 +84,4 @@ Subclass `CompatScreen`, `CompatWidget`, `CompatAbstractButton`, `CompatButton` 
 
 In `onMouseClick(input, next)`, call `next.getAsBoolean()` once to forward to vanilla or `input.click(child)` to pass the native event to a child. Left, right and middle use indices 0, 1 and 2. Legacy events lack double-click information.
 
-Use `GuiCompat.renderWidget` for existing controls. On legacy Forge, `scheduleTooltip` draws above screen contents and `renderTooltip` draws immediately.
+Use `GuiCompat.renderWidget` for existing controls. On 26.4+ the graphics extractor supplies mouse coordinates and timing, so explicit overrides have no effect. On legacy Forge, `scheduleTooltip` draws above screen contents and `renderTooltip` draws immediately.

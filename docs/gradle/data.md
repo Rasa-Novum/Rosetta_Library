@@ -53,7 +53,7 @@ Add `$rosetta` to a recipe, advancement or tag. A selector names a supported ver
 
 ## Pack metadata
 
-Use `{"description":"Example resources","kind":"combined"}` in `pack.json`. Choose `combined` (default), `data` or `resources`. The generated `pack.mcmeta` uses separate Forge fields on 1.18.2 and 1.19.2, `supported_formats` for combined packs on 1.21.1, and `min_format` and `max_format` on 26.x.
+Rosetta generates `pack.mcmeta` from `pack.json`. Include a `description` and choose `combined` (default), `data` or `resources` for `kind`.
 
 | Minecraft | Data | Resources |
 | --- | --- | --- |
@@ -64,5 +64,6 @@ Use `{"description":"Example resources","kind":"combined"}` in `pack.json`. Choo
 | 26.1 | 101.1 | 84.0 |
 | 26.2 | 107.1 | 88.0 |
 | 26.3 | 121.0 | 97.1 |
+| 26.4 | 129.0 | 104.0 |
 
 For resource-only jars, apply `net.rasanovum.rosetta.pack-metadata` to a `<minecraft>-<loader>` project. Expand `project.extra["rosetta.packFormatFields"]` into the `pack` object of your `pack.mcmeta` template.

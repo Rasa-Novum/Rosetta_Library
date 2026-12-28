@@ -14,9 +14,19 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class KeyInputRegressionTest {
+    //? if >=26.1 {
+    /*private static KeyEvent keyEvent(int key) {
+        //? if >=26.4 {
+        return new KeyEvent(key, 77, 1, false);
+        //?} else {
+        return new KeyEvent(key, 77, 1);
+        //?}
+    }
+    *///?}
+
     private static KeyInput input(int key) {
         //? if >=26.1 {
-        /*return new KeyInput(new KeyEvent(key, 77, 1));
+        /*return new KeyInput(keyEvent(key));
         *///?} else {
         return new KeyInput(key, 77, 1);
         //?}
@@ -37,7 +47,7 @@ class KeyInputRegressionTest {
     @Test
     void forwardsOriginalArgumentsAndListenerResult() {
         //? if >=26.1 {
-        /*var event = new KeyEvent(InputConstants.KEY_LEFT, 77, 1);
+        /*var event = keyEvent(InputConstants.KEY_LEFT);
         var key = new KeyInput(event);
         *///?} else {
         var key = input(InputConstants.KEY_LEFT);

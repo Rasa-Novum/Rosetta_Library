@@ -42,9 +42,14 @@ if (loader != "fabric" && module in setOf("core", "config")) {
 }
 tasks.named<ProcessResources>("processResources") {
     if (loader != "forge" || prop("deps.minecraft") != "1.18.2") exclude("rosetta-legacy.mixins.json")
-    if (loader != "forge") {
-        filesMatching("rosetta-common.mixins.json") {
-            filter { line: String -> line.takeUnless { it.contains("rosetta.refmap.json") } }
+    val drop = prop("deps.minecraft").takeIf { it.startsWith("26.") }?.substringAfter('.')?.substringBefore('.')?.toInt() ?: 0
+    filesMatching("rosetta-common.mixins.json") {
+        filter { line: String ->
+            when {
+                (line.contains("CommandBoxMixin") || line.contains("ParseContextMixin")) && drop < 4 -> null
+                line.contains("rosetta.refmap.json") && loader != "forge" -> null
+                else -> line
+            }
         }
     }
     inputs.property("legacyResourceHooks", prop("deps.minecraft") == "1.18.2")
@@ -68,8 +73,10 @@ tasks.named<ProcessResources>("processResources") {
                 line.contains("LegacyClientShutdownMixin") && (loader != "forge" || prop("deps.minecraft") != "1.18.2") -> null
                 line.contains("LegacyCreative") && !legacyCreativeTabs -> null
                 line.contains("CreativeModeTabsAccessor") && legacyCreativeTabs -> null
-                line.contains("PictureInPictureRendererAccessor") && prop("deps.minecraft") != "26.3" -> null
-                (line.contains("ClientInputAccessor") || line.contains("AbstractTextureSamplerAccessor")) && !prop("deps.minecraft").startsWith("26.") -> null
+                line.contains("PictureInPictureRendererAccessor") && drop < 3 -> null
+                line.contains("ClientInputAccessor") && drop == 0 -> null
+                line.contains("AbstractTextureSamplerAccessor") && drop !in 1..3 -> null
+                line.contains("TextureResourcesMixin") && drop < 4 -> null
                 line.contains("rosetta.refmap.json") && loader != "forge" -> null
                 else -> line
             }
@@ -84,7 +91,7 @@ tasks.named<ProcessResources>("processResources") {
         "version" to project.version,
         "module_version" to prop("module_version"),
         "rosetta_version" to prop("mod_version"),
-        "icon_property" to (if (prop("deps.minecraft") in setOf("26.2", "26.3")) "iconFile" else "logoFile"),
+        "icon_property" to (if (drop >= 2) "iconFile" else "logoFile"),
         "mixin_compatibility" to "JAVA_$targetJava",
         "mod_name" to prop("mod_name"),
         "mod_description" to prop("mod_description"),
@@ -96,8 +103,10 @@ tasks.named<ProcessResources>("processResources") {
     )
     if (module == "config") props["midnight_version"] = prop("deps.midnightlib").substringBefore('+')
     if (loader == "fabric") {
-        props["mod_description"] = groovy.json.JsonOutput.toJson(prop("mod_description"))
-        props["mod_authors"] = groovy.json.JsonOutput.toJson(prop("mod_authors").split(",").map { it.trim() })
+        // Loom reads the JSON templates before Gradle expands their quoted placeholders.
+        fun escape(value: String) = groovy.json.JsonOutput.toJson(value).removeSurrounding("\"")
+        props["mod_description"] = escape(prop("mod_description"))
+        props["mod_authors"] = prop("mod_authors").split(",").joinToString("\",\"") { escape(it.trim()) }
         props["minecraft_version"] = properties.getProperty("deps.minecraft_range") ?: prop("deps.minecraft")
         props["loader_version"] = prop("deps.loader")
     } else {

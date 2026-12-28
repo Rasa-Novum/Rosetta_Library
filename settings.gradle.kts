@@ -26,6 +26,8 @@ stonecutter {
     for (module in listOf(rootProject, project(":config"), project(":networking"),
         project(":attachments"), project(":resources"), project(":resources-sync"))) {
         create(module.path.removePrefix(":")) {
+            version("26.4-fabric", "26.4").buildscript("build.fabric-modern.gradle.kts")
+            version("26.4-neoforge", "26.4").buildscript("build.neoforge.gradle.kts")
             version("26.3-fabric", "26.3").buildscript("build.fabric-modern.gradle.kts")
             version("26.3-neoforge", "26.3").buildscript("build.neoforge.gradle.kts")
             version("26.2-fabric", "26.2").buildscript("build.fabric-modern.gradle.kts")

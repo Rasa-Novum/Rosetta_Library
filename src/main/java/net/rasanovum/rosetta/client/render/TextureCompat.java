@@ -3,7 +3,7 @@ package net.rasanovum.rosetta.client.render;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 //? if >=26.1 {
-/*import net.rasanovum.rosetta.mixin.client.AbstractTextureSamplerAccessor;
+/*import com.mojang.blaze3d.textures.GpuSampler;
 //? if >=26.3 {
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -19,6 +19,12 @@ import org.lwjgl.opengl.GL12;
 public final class TextureCompat {
     private TextureCompat() {}
 
+    //? if >=26.1 {
+    /*public interface SamplerOverride {
+        void rosetta$setSampler(GpuSampler sampler);
+    }
+    *///?}
+
     public static void configure(AbstractTexture texture, boolean linear, boolean repeat) {
         configure(texture, linear, repeat, repeat);
     }
@@ -30,7 +36,7 @@ public final class TextureCompat {
         AddressMode wrapS = repeatS ? AddressMode.REPEAT : AddressMode.CLAMP_TO_EDGE;
         AddressMode wrapT = repeatT ? AddressMode.REPEAT : AddressMode.CLAMP_TO_EDGE;
         var sampler = RenderSystem.getSamplerCache().getSampler(wrapS, wrapT, filter, filter, false);
-        ((AbstractTextureSamplerAccessor) texture).rosetta$setSampler(sampler);
+        ((SamplerOverride) texture).rosetta$setSampler(sampler);
         *///?} else {
         RenderSystem.bindTexture(texture.getId());
         int filter = linear ? GL11.GL_LINEAR : GL11.GL_NEAREST;

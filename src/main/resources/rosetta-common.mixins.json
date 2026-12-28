@@ -4,7 +4,11 @@
   "package": "net.rasanovum.rosetta.mixin.common",
   "refmap": "rosetta.refmap.json",
   "compatibilityLevel": "${mixin_compatibility}",
-  "mixins": ["AttributeInstanceAccessor", "CommandsMixin"],
+  "mixins": [
+    "CommandBoxMixin",
+    "ParseContextMixin",
+    "AttributeInstanceAccessor", "CommandsMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
