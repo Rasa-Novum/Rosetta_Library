@@ -60,13 +60,13 @@ private fun StonecutterBuildExtension.common() {
     legacy1182()
     val modern = eval(node.metadata.version, ">=26.1")
     constants.put("mc_26", modern)
-    // Older client callbacks bounded their source to a vanilla type removed in 26.4.
     replacements.regex {
         direction.set(true)
         replace("""\s+extends\s+(?:net\.minecraft\.commands\.)?SharedSuggestionProvider\s*>(?=\s+void\s+registerCommands\s*\(\s*(?:com\.mojang\.brigadier\.)?CommandDispatcher\s*<)""",
             ">", "(?!)", "")
     }
     if (eval(node.metadata.version, ">=26.4")) {
+        commandArguments()
         replacements.regex {
             direction.set(true)
             replace("""(?<![\w.])(?:net\.minecraft\.util\.)?Mth\.clamp(?=\s*\()""",
@@ -81,6 +81,25 @@ private fun StonecutterBuildExtension.common() {
     replacements.regex {
         direction.set(modern)
         replace("\\bGuiGraphics\\b", "GuiGraphicsExtractor", "\\bGuiGraphicsExtractor\\b", "GuiGraphics")
+    }
+}
+
+private fun StonecutterBuildExtension.commandArguments() {
+    val methods = mapOf(
+        "Bool" to "bool|getBool",
+        "Integer" to "integer|getInteger",
+        "Long" to "longArg|getLong",
+        "Float" to "floatArg|getFloat",
+        "Double" to "doubleArg|getDouble",
+        "String" to "word|string|greedyString|getString"
+    )
+    methods.forEach { (type, names) ->
+        val vanilla = if (type == "Bool") "Boolean" else type
+        replacements.regex {
+            direction.set(true)
+            replace("""(?<![\w.])(?:com\.mojang\.brigadier\.arguments\.)?${type}ArgumentType(?=\.(?:$names)\s*[(;])""",
+                "net.minecraft.commands.arguments.${vanilla}Argument", "(?!)", "")
+        }
     }
 }
 
@@ -131,7 +150,6 @@ private fun StonecutterBuildExtension.rendering() {
         "GpuFormat" to "GpuFormat"
     )
     packages.forEach { (old, new) ->
-        // These two types moved back to Blaze3D in 26.4.
         val renderPearl = eval(node.metadata.version, ">=26.3") &&
             (old !in setOf("pipeline.RenderPipeline", "vertex.VertexFormat") || eval(node.metadata.version, "<26.4"))
         replacements.string {

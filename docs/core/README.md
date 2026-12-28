@@ -31,6 +31,8 @@ Override `registerCommands` on the appropriate entrypoint.
 - Server (`ServerHooks.Callbacks`) — `public void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher)`
 - Client (`RosettaClientEntrypoint`) — `public <S> void registerCommands(CommandDispatcher<S> dispatcher)`
 
+Use `CommandCompat.profileId(profile)` and `profileName(profile)` on results from `GameProfileArgument.getGameProfiles`. Send feedback with `CommandCompat.sendSuccess(source, () -> message, broadcastToAdmins)`.
+
 ## Permissions
 
 Register nodes before server startup. If no provider grants or denies access, Rosetta uses the specified vanilla permission level (0–4).
