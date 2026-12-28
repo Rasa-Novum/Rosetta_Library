@@ -8,8 +8,8 @@ repositories {
 }
 
 dependencies {
-    implementation("net.rasanovum.rosetta:rosetta-26.3-fabric:0.2.4.1")
-    implementation("net.rasanovum.rosetta:rosetta-networking-26.3-fabric:0.2.4.1")
+    implementation("net.rasanovum.rosetta:rosetta-26.3-fabric:0.2.4.2")
+    implementation("net.rasanovum.rosetta:rosetta-networking-26.3-fabric:0.2.4.2")
 }
 ```
 
