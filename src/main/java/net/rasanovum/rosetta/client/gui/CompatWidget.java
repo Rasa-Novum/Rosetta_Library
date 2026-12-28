@@ -15,7 +15,7 @@ public abstract class CompatWidget extends AbstractWidget {
     //? if >=26.4 {
     /*@Override
     public void extractWidgetRenderState(GuiGraphics graphics) {
-        GuiCompat.drawWidget(graphics, this::drawWidget);
+        GuiCompat.drawWithInput(graphics, this::drawWidget);
     }
     *///?} else if >=26.1 {
     /*@Override

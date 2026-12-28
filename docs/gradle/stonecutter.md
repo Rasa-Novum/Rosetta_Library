@@ -16,7 +16,7 @@ rosettaStonecutter {
 
 | Profile | Purpose |
 | --- | --- |
-| `common` | Loader constants, `mc_26`, identifiers, GUI graphics and client command signatures. Includes `legacyGui` and `legacy1182`. |
+| `common` | Loader constants, `mc_26`, identifiers, `Mth.clamp` calls, GUI graphics and client command signatures. Includes `legacyGui` and `legacy1182`. |
 | `legacyGui` | Adapt legacy GUI drawing contexts. |
 | `legacy1182` | Adapt text factories and Forge names. |
 | `legacy1192Registries` | Adapt registry, colour and vector types. |

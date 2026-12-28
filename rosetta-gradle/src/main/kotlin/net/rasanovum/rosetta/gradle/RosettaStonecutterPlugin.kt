@@ -69,6 +69,11 @@ private fun StonecutterBuildExtension.common() {
     if (eval(node.metadata.version, ">=26.4")) {
         replacements.regex {
             direction.set(true)
+            replace("""(?<![\w.])(?:net\.minecraft\.util\.)?Mth\.clamp(?=\s*\()""",
+                "net.rasanovum.rosetta.util.MathCompat.clamp", "(?!)", "")
+        }
+        replacements.regex {
+            direction.set(true)
             replace("""import\s+net\.minecraft\.commands\.SharedSuggestionProvider\s*;""", " ", "(?!)", "")
         }
     }

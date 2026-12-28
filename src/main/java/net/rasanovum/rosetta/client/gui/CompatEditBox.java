@@ -14,7 +14,7 @@ public abstract class CompatEditBox extends EditBox {
     //? if >=26.4 {
     /*@Override
     public void extractWidgetRenderState(GuiGraphics graphics) {
-        GuiCompat.drawWidget(graphics, this::drawWidget);
+        GuiCompat.drawWithInput(graphics, this::drawWidget);
     }
     *///?} else if >=26.1 {
     /*@Override

@@ -16,7 +16,7 @@ public abstract class CompatButton extends Button {
     //? if >=26.4 {
     /*@Override
     public void extractContents(GuiGraphics graphics) {
-        GuiCompat.drawWidget(graphics, this::drawWidget);
+        GuiCompat.drawWithInput(graphics, this::drawWidget);
     }
     *///?} else if >=26.1 {
     /*@Override

@@ -57,7 +57,9 @@ With [networking](../networking/README.md), `synced()` refreshes the client on j
 
 - `EntityCompat.tryTeleportTo(entity, level, x, y, z, yRot, xRot)` returns success. Before 1.19.3 a non-player changing dimensions gets a replacement entity.
 - `WorldCompat.getFullChunk(level, x, z)` returns a loaded chunk or null without requesting a load.
-- `BiomeCompat` adapts biome sampling and generator settings. Close files returned by `RegionFileCompat.open`.
+- `WorldCompat.stepSound(level, state)` returns the block's step sound or null.
+- `BiomeCompat.createProtoChunk(level, pos)` creates an empty chunk at the supplied position. Omit `pos` for the origin.
+- Close files returned by `RegionFileCompat.open`.
 
 ## Client lifecycle and rendering
 
@@ -67,11 +69,13 @@ With [networking](../networking/README.md), `synced()` refreshes the client on j
 | --- | --- |
 | `GuiCompat.blitOverlay(guiGraphics, texture, x, y, width, height, color)` | Scale the texture to a GUI rectangle with an ARGB colour. |
 | `GuiCompat.fullscreenOverlay(guiGraphics, texture, color)` | Cover the GUI-scaled viewport. Zero alpha skips the draw. |
-| `ClientCompat.dynamicTexture(label, image)` | The texture owns the image. `ClientCompat.registerTexture` transfers ownership to the texture manager. |
+| `ClientCompat.dynamicTexture(label, image)` | The texture owns the image. `registerTexture(manager, id, texture)` transfers ownership to the manager under that exact ID. |
 | `ClientCompat.releaseTexture(manager, id)` | Release a registered texture on the render thread. |
 | `TextureCompat.configure` | Set filtering and per-axis wrapping. Reapply after a reload replaces the texture. |
 | `GeometryBuffers` | Use `getBuffer` and `endBatch(type)` per render type, then `endFrame` after the pass. Call `close` on disconnect and shutdown. Reuse on reconnect. |
 | `GpuCompat` | Create or resize texture targets. On 26.1+ adapt buffer writes, passes and draws. Close your own resources and never retain mapped buffers after the callback. |
+| `CompatGuiElementRenderState` | On 26.1+, return a shared `new Pipeline(renderPipeline)` from `guiPipeline()`. Cache it once per material. |
+| `ClientCompat.uiSound(sound, pitch)` | Pass a sound event or holder. Play the result through the sound manager. |
 | `LegacyRenderState` | Preserve legacy framebuffer and shader state across immediate draws. |
 | `ClientShaderHooks.register` | Before 26.1, register a callback that loads core shaders on resource reload. |
 | `VertexEmitter` / `TexturedQuadEmitter` | Emit vertices or textured quads. The caller controls batching and render state. |
@@ -80,7 +84,9 @@ With [networking](../networking/README.md), `synced()` refreshes the client on j
 
 Use `ClientCompat.screen`, `setScreen`, `mainCamera`, `isHudHidden` and `showDebugScreen` for screen, camera and HUD access.
 
-Subclass `CompatScreen`, `CompatWidget`, `CompatAbstractButton`, `CompatButton` or `CompatEditBox` for shared input hooks. Implement `drawWidget` on custom controls. Keep screen changes and input handling on the client thread.
+Override `CompatScreen.drawScreen(graphics, mouseX, mouseY, partialTick)`. Call `super.drawScreen` where widgets should appear. Override `drawBackground` with the same arguments to replace or suppress the automatic backdrop. Call `drawWorldBackground(graphics)` for a transparent backdrop.
+
+Implement `drawWidget` on `CompatWidget`, `CompatAbstractButton`, `CompatButton` or `CompatEditBox`. Use `GuiCompat.setVisible(widget, visible)` to show or hide controls. Keep screen changes and input handling on the client thread.
 
 In `onMouseClick(input, next)`, call `next.getAsBoolean()` once to forward to vanilla or `input.click(child)` to pass the native event to a child. Left, right and middle use indices 0, 1 and 2. Legacy events lack double-click information.
 

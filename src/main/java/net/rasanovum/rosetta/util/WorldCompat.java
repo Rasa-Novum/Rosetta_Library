@@ -1,7 +1,20 @@
 package net.rasanovum.rosetta.util;
 
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.state.BlockState;
+
 public final class WorldCompat {
     private WorldCompat() {}
+
+    /** Returns null if the block has no step sound. */
+    public static SoundEvent stepSound(LevelReader level, BlockState state) {
+        //? if >=26.4 {
+        /*return state.getSounds(level).stepSound().map(net.minecraft.core.Holder::value).orElse(null);
+        *///?} else {
+        return state.getSoundType().getStepSound();
+        //?}
+    }
 
     public static long chunkPosAsLong(int chunkX, int chunkZ) {
         //? if >=26.1 {

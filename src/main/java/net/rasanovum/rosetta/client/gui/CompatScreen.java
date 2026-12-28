@@ -1,5 +1,6 @@
 package net.rasanovum.rosetta.client.gui;
 
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 //? if >=26.1 {
 /*import net.minecraft.client.input.KeyEvent;
@@ -8,6 +9,73 @@ import java.util.function.BooleanSupplier;
 
 public abstract class CompatScreen extends net.minecraft.client.gui.screens.Screen {
     protected CompatScreen(Component title) { super(title); }
+
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphics graphics) {
+        GuiCompat.drawWithInput(graphics, this::drawScreen);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphics graphics) {
+        GuiCompat.drawWithInput(graphics, this::drawBackground);
+    }
+    *///?} else {
+    @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    *///?} else {
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //? if <=1.20.1
+        /*drawBackground(graphics, mouseX, mouseY, partialTick);*/
+    //?}
+        drawScreen(graphics, mouseX, mouseY, partialTick);
+    }
+
+    //? if >1.20.1 {
+    @Override
+    //? if >=26.1 {
+    /*public void extractBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    *///?} else {
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    //?}
+        drawBackground(graphics, mouseX, mouseY, partialTick);
+    }
+    //?}
+    //?}
+
+    /** Call super where vanilla should draw the screen's widgets. */
+    protected void drawScreen(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //? if >=26.4 {
+        /*super.extractRenderState(graphics);
+        *///?} else if >=26.1 {
+        /*super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        *///?} else {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        //?}
+    }
+
+    /** Override without calling super to suppress the automatic background. */
+    protected void drawBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        //? if >=26.4 {
+        /*super.extractBackground(graphics);
+        *///?} else if >=26.1 {
+        /*super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        *///?} else if >1.20.1 {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        //?}
+        // Through 1.20.1 vanilla only draws a background on explicit request.
+    }
+
+    protected void drawWorldBackground(GuiGraphics graphics) {
+        //? if >=26.1 {
+        /*extractTransparentBackground(graphics);
+        *///?} else if >1.20.1 {
+        renderTransparentBackground(graphics);
+        //?} else {
+        /*super.renderBackground(graphics);
+        *///?}
+    }
 
     //? if >=26.1 {
     /*@Override

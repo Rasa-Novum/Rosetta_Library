@@ -40,12 +40,12 @@ public class GuiCompat {
 
     //? if >=26.4 {
     /*@FunctionalInterface
-    interface WidgetDraw {
+    interface DrawWithInput {
         void draw(GuiGraphics graphics, int mouseX, int mouseY, float partialTick);
     }
 
-    static void drawWidget(GuiGraphics graphics, WidgetDraw widget) {
-        widget.draw(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+    static void drawWithInput(GuiGraphics graphics, DrawWithInput draw) {
+        draw.draw(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
     }
 
     private static net.minecraft.client.gui.GuiPipeline texturedPipeline() {
@@ -71,6 +71,14 @@ public class GuiCompat {
         Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(stack, x, y);
     }
     *///?}
+
+    public static void setVisible(AbstractWidget widget, boolean visible) {
+        //? if >=26.4 {
+        /*widget.setVisible(visible);
+        *///?} else {
+        widget.visible = visible;
+        //?}
+    }
 
     public static void moveWidget(net.minecraft.client.gui.screens.Screen screen, Component message, int y) {
         for (var child : screen.children()) {

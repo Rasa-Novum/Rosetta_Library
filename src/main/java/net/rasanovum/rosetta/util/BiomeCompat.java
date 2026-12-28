@@ -118,10 +118,14 @@ public final class BiomeCompat {
     }
 
     public static ProtoChunk createProtoChunk(ServerLevel level) {
+        return createProtoChunk(level, new ChunkPos(0, 0));
+    }
+
+    public static ProtoChunk createProtoChunk(ServerLevel level, ChunkPos pos) {
         //? if >=26.1 {
-        /*return new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+        /*return new ProtoChunk(pos, UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
         *///?} else {
-        return new ProtoChunk(new ChunkPos(0, 0), UpgradeData.EMPTY, level, registry(level), null);
+        return new ProtoChunk(pos, UpgradeData.EMPTY, level, registry(level), null);
         //?}
     }
 

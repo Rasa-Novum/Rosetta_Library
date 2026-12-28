@@ -7,9 +7,12 @@ import net.minecraft.client.Options;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.player.Player;
 //? if >=1.19.3 {
 import net.minecraft.world.item.CreativeModeTabs;
@@ -23,6 +26,22 @@ import java.util.List;
 
 public final class ClientCompat {
     private ClientCompat() {}
+
+    public static SimpleSoundInstance uiSound(SoundEvent sound, float pitch) {
+        //? if >=26.4 {
+        /*return uiSound(Holder.direct(sound), pitch);
+        *///?} else {
+        return SimpleSoundInstance.forUI(sound, pitch);
+        //?}
+    }
+
+    public static SimpleSoundInstance uiSound(Holder<SoundEvent> sound, float pitch) {
+        //? if >=26.4 {
+        /*return SimpleSoundInstance.forUI(sound, pitch, 0.25f);
+        *///?} else {
+        return uiSound(sound.value(), pitch);
+        //?}
+    }
 
     /** Before 1.19.3 tabs populate on demand, so there is no cache to refresh. */
     public static boolean refreshCreativeTabs(Minecraft minecraft) {
@@ -149,18 +168,22 @@ public final class ClientCompat {
 
     public static ResourceLocation registerTexture(TextureManager textureManager, String namespace, String label, DynamicTexture texture) {
         //? if >=26.1 {
-        /*ResourceLocation id = RegistryCompat.getLocation(namespace, label);
-        //? if >=26.4 {
-        textureManager.registerProvider(id, texture);
-        // Entries are lazy. Realize this one so release, replacement and shutdown close it even before first draw.
-        textureManager.getTexture(id);
-        //?} else {
-        textureManager.register(id, texture);
-        //?}
-        return id;
+        /*return registerTexture(textureManager, RegistryCompat.getLocation(namespace, label), texture);
         *///?} else {
         return textureManager.register(label, texture);
         //?}
+    }
+
+    /** Register under the exact ID supplied by the caller on every loader. */
+    public static ResourceLocation registerTexture(TextureManager manager, ResourceLocation id, DynamicTexture texture) {
+        //? if >=26.4 {
+        /*manager.registerProvider(id, texture);
+        // Realize the lazy entry so release and replacement close it even before first draw.
+        manager.getTexture(id);
+        *///?} else {
+        manager.register(id, texture);
+        //?}
+        return id;
     }
 
     public static int nativeImageGetPixel(com.mojang.blaze3d.platform.NativeImage image, int x, int y) {
