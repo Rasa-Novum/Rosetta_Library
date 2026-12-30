@@ -6,7 +6,6 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.language.jvm.tasks.ProcessResources
 
-// Shared target defaults, artifact metadata, then optional artifact/target overrides.
 val module = if (project.parent == rootProject) "core" else project.parent!!.name
 val properties = Properties().apply {
     rootProject.file("gradle.properties").inputStream().use(::load)
@@ -47,7 +46,6 @@ tasks.named<ProcessResources>("processResources") {
         filter { line: String ->
             when {
                 (line.contains("CommandBoxMixin") || line.contains("ParseContextMixin")) && drop < 4 -> null
-                line.contains("rosetta.refmap.json") && loader != "forge" -> null
                 else -> line
             }
         }
@@ -77,7 +75,6 @@ tasks.named<ProcessResources>("processResources") {
                 line.contains("ClientInputAccessor") && drop == 0 -> null
                 line.contains("AbstractTextureSamplerAccessor") && drop !in 1..3 -> null
                 line.contains("TextureResourcesMixin") && drop < 4 -> null
-                line.contains("rosetta.refmap.json") && loader != "forge" -> null
                 else -> line
             }
         }
@@ -118,6 +115,7 @@ tasks.named<ProcessResources>("processResources") {
         "runeweaver.mixins.json", "runeweaver.forge.mixins.json", "rosetta-client.mixins.json",
         "rosetta-attachments.forge.mixins.json", "rosetta-common.mixins.json")) { expand(props) }
     if (loader != "forge") exclude("rosetta-attachments.forge.mixins.json")
+    exclude(if (loader == "forge") "runeweaver.mixins.json" else "runeweaver.forge.mixins.json")
     if (loader != "fabric") exclude("fabric.mod.json")
     if (loader != "forge") exclude("META-INF/mods.toml")
     if (loader != "neoforge") exclude("META-INF/neoforge.mods.toml")
@@ -137,19 +135,36 @@ dependencies {
     }
 }
 
-if (module in setOf("core", "config", "networking")) {
-    repositories { mavenCentral() }
+repositories { mavenCentral() }
+val resourcesModule = module == "resources" || module == "resources-sync"
+if (resourcesModule) tasks.named<Jar>("jar") { from(project.parent!!.file("LICENSE.txt")) }
+if (module != "attachments") {
     dependencies {
-        "testImplementation"(platform("org.junit:junit-bom:5.10.2"))
-        "testImplementation"("org.junit.jupiter:junit-jupiter")
-        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+        if (resourcesModule && loader == "fabric") {
+            add("testImplementation", "net.fabricmc:fabric-loader-junit:${prop("deps.loader")}")
+        } else {
+            add("testImplementation", platform("org.junit:junit-bom:5.10.2"))
+            add("testImplementation", "org.junit.jupiter:junit-jupiter")
+            add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
+        }
     }
     tasks.named<Test>("test") { useJUnitPlatform() }
     configure<SourceSetContainer> {
-        val mainSourceSet = named("main")
+        val main = getByName("main")
         named("test") {
-            compileClasspath += mainSourceSet.get().compileClasspath + mainSourceSet.get().output
-            runtimeClasspath += mainSourceSet.get().runtimeClasspath + mainSourceSet.get().output
+            compileClasspath += main.compileClasspath + main.output
+            runtimeClasspath += main.runtimeClasspath + main.output
         }
     }
+}
+
+if (module == "core" && loader == "fabric") {
+    val permissions = "me.lucko:fabric-permissions-api:${prop("deps.fabric-permissions-api")}"
+    dependencies.add(if (legacyFabric) "modImplementation" else "implementation", permissions)
+    dependencies.add("include", permissions)
+    if (!legacyFabric) dependencies.add("testRuntimeOnly", "net.fabricmc:fabric-loader-junit:${prop("deps.loader")}")
+}
+if (module == "config" && project.name == "1.20.1-fabric") {
+    dependencies.add("testImplementation", "net.fabricmc:fabric-loader-junit:${prop("deps.loader")}")
+    tasks.named<Test>("test") { systemProperty("fabric.debug.disableModIds", "rosetta_networking") }
 }

@@ -19,3 +19,4 @@ out/
 **/src/test/**
 !**/src/test/**/
 !**/src/test/**/*RegressionTest.java
+!rosetta-gradle/src/test/kotlin/**/RosettaTargetTest.kt

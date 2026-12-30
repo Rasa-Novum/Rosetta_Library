@@ -2,7 +2,6 @@ package net.rasanovum.rosetta.gradle
 
 import com.google.gson.*
 
-/** Shared format metadata for compiled data packs and resource-only library jars. */
 object PackMetadata {
     fun formatFields(version: String, loader: String): String =
         forTarget(version, loader, "resources").entrySet().joinToString(", ") { (key, value) -> "\"$key\": $value" }

@@ -1,25 +1,23 @@
 # Setup
 
-Choose [artifacts and mod IDs](README.md) and a [target](../versions/). Use the target directory name as the Maven suffix. Its `gradle.properties` lists supported versions under `deps.minecraft_range` or `deps.minecraft`.
+For Stonecutter, start with [mod and library builds](gradle/targets.md). For local artifacts, run [`publishMavenArtifacts`](building.md) and set `rosetta.maven=local`.
 
-In your `gradle.properties`, set `minecraft_version` and `loader` from that suffix. Pin `rosetta_version` to one release for all modules.
+## Manual Maven setup
+
+Choose [modules](README.md) and a [target](../versions/). Set `deps.rosetta` to the [release version](../gradle.properties).
 
 ```kotlin
-val target = "${property("minecraft_version")}-${property("loader")}"
-val rosetta_version = property("rosetta_version")
+val target = "1.21.1-neoforge"
+val rosetta = property("deps.rosetta")
 
 repositories {
     maven("https://raw.githubusercontent.com/Rasa-Novum/Rosetta_Library/maven/")
 }
 
 dependencies {
-    implementation("net.rasanovum.rosetta:rosetta-${target}:${rosetta_version}")
-    implementation("net.rasanovum.rosetta:rosetta-networking-${target}:${rosetta_version}")
+    implementation("net.rasanovum.rosetta:rosetta-$target:$rosetta")
+    implementation("net.rasanovum.rosetta:rosetta-networking-$target:$rosetta")
 }
 ```
 
-Use `modImplementation` on remapped Fabric targets. Install or bundle the runtime jars and their dependencies.
-
-For local builds, run [`publishMavenArtifacts`](building.md) and point Maven at Rosetta's `build/maven-repository`.
-
-[Gradle plugins](gradle/README.md) have separate setup instructions.
+Use `modImplementation` on Forge and remapped Fabric. Install or bundle all runtime dependencies.

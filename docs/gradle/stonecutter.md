@@ -14,19 +14,19 @@ rosettaStonecutter {
 }
 ```
 
-| Profile | Purpose |
+| Profile | Adapts |
 | --- | --- |
-| `common` | Loader constants, `mc_26`, identifiers, `Mth.clamp`, GUI graphics, client command signatures and primitive Brigadier arguments. Includes `legacyGui` and `legacy1182`. |
-| `legacyGui` | Adapt legacy GUI drawing contexts. |
-| `legacy1182` | Adapt text factories and Forge names. |
-| `legacy1192Registries` | Adapt registry, colour and vector types. |
-| `widgets` | Map qualified widget types to [core adapters](../core/README.md#gui-adapters). |
-| `rendering` | Adapt GPU types, textures and paired view/sampler reads. |
-| `renderingMethods` | Adapt rendering calls and buffer access. |
-| `clientAnnotations` | Select client annotations by loader. |
-| `vanillaPackages` | Update imports for relocated Minecraft classes. |
-| `guiMethods` | Adapt rendering overrides, superclass calls and backgrounds. |
+| `common` | Loader constants, `mc_26`, identifiers, `Mth.clamp`, GUI graphics, client commands and Brigadier arguments. Includes `legacyGui` and `legacy1182`. |
+| `legacyGui` | GUI drawing contexts |
+| `legacy1182` | Text factories and Forge names |
+| `legacy1192Registries` | Registry, colour and vector types |
+| `widgets` | Qualified widget types via [core adapters](../core/README.md#gui-adapters) |
+| `rendering` | GPU types, textures and paired view/sampler reads |
+| `renderingMethods` | Rendering calls and buffer access |
+| `clientAnnotations` | Loader annotations. `modernClientAnnotation` overrides the NeoForge 26.x replacement. |
+| `vanillaPackages` | Relocated Minecraft imports |
+| `guiMethods` | Rendering overrides, superclass calls and backgrounds |
 
-For Brigadier arguments, use qualified calls such as `IntegerArgumentType.integer(1, 32)` or named static imports. Use `var` or `ArgumentType<T>` for the result.
+Use qualified Brigadier calls such as `IntegerArgumentType.integer(1, 32)` or named static imports. Store results in `var` or `ArgumentType<T>`.
 
-Use `widgetTypes` to select [built-in adapters](../../src/main/java/net/rasanovum/rosetta/client/gui/legacy/). An empty set disables them. Custom `widgetAdapters` still map qualified names or package prefixes.
+`widgetTypes` selects [built-in adapters](../../src/main/java/net/rasanovum/rosetta/client/gui/legacy/). An empty set leaves only custom `widgetAdapters` for qualified names or package prefixes.

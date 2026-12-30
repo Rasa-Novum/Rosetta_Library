@@ -5,12 +5,14 @@ import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.provider.MapProperty
+import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 
 private val legacyWidgetTypes = setOf("Button", "AbstractButton", "AbstractWidget", "Tooltip", "EditBox", "TextAndImageButton", "MultiLineTextWidget")
 
 abstract class RosettaStonecutterExtension {
     abstract val profiles: SetProperty<String>
+    abstract val modernClientAnnotation: Property<String>
     abstract val widgetTypes: SetProperty<String>
     abstract val widgetAdapters: MapProperty<String, String>
 }
@@ -18,6 +20,7 @@ abstract class RosettaStonecutterExtension {
 class RosettaStonecutterPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val options = project.extensions.create("rosettaStonecutter", RosettaStonecutterExtension::class.java)
+        options.modernClientAnnotation.convention("// Client-only.")
         options.profiles.convention(setOf("common"))
         options.widgetTypes.convention(legacyWidgetTypes)
         options.widgetAdapters.convention(emptyMap())
@@ -41,7 +44,7 @@ class RosettaStonecutterPlugin : Plugin<Project> {
                         if ("rendering" in selected) rendering()
                         if ("renderingMethods" in selected) renderingMethods()
                     }
-                    if ("clientAnnotations" in selected) clientAnnotations()
+                    if ("clientAnnotations" in selected) clientAnnotations(options.modernClientAnnotation.get())
                     if ("vanillaPackages" in selected) vanillaPackages()
                     if ("guiMethods" in selected) guiMethods()
                 }
@@ -55,6 +58,8 @@ private fun StonecutterBuildExtension.rename(version: String, old: String, new: 
 }
 
 private fun StonecutterBuildExtension.common() {
+    rename("26.1", "onBlockStateChange(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V",
+        "updatePOIOnBlockStateChange(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V")
     constants.match(node.metadata.project.substringAfterLast('-'), "fabric", "forge", "neoforge")
     legacyGui()
     legacy1182()
@@ -122,7 +127,7 @@ private fun StonecutterBuildExtension.rendering() {
             direction.set(true)
             replace("""\bAbstractTexture\b""", "TextureHandle", "(?!)", "")
         }
-        // Only adapt a view and sampler read from the same texture, leaving unrelated getters alone.
+        // The view and sampler must share a receiver.
         replacements.regex {
             direction.set(true)
             replace("""\b(\w+)\.getTextureView\(\),\s*\1\.getSampler\(\)""",
@@ -170,13 +175,13 @@ private fun StonecutterBuildExtension.renderingMethods() {
     ).forEach { (old, new) -> rename("26.2", old, new) }
 }
 
-private fun StonecutterBuildExtension.clientAnnotations() {
+private fun StonecutterBuildExtension.clientAnnotations(modern: String) {
     val loader = node.metadata.project.substringAfterLast('-')
     val annotations = mapOf(
         "fabric" to "@net.fabricmc.api.Environment(net.fabricmc.api.EnvType.CLIENT)",
         "forge" to "@net.minecraftforge.api.distmarker.OnlyIn(net.minecraftforge.api.distmarker.Dist.CLIENT)",
         "neoforge" to "@net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)",
-        "neoforge-modern" to "// Client-only."
+        "neoforge-modern" to modern
     )
     val key = if (loader == "neoforge" && eval(node.metadata.version, ">=26.1")) "neoforge-modern" else loader
     val chosen = annotations.getValue(key)
@@ -249,14 +254,12 @@ private fun StonecutterBuildExtension.legacy1182() {
     }
 }
 
-/** Pure package moves, deliberately separate from mod-specific integration packages. */
 private fun StonecutterBuildExtension.vanillaPackages() {
     rename("1.21", "net.minecraft.world.level.chunk.ChunkStatus", "net.minecraft.world.level.chunk.status.ChunkStatus")
     rename("26.1", "net.minecraft.client.renderer.RenderType", "net.minecraft.client.renderer.rendertype.RenderType")
     rename("26.1", "import net.minecraft.Util;", "import net.minecraft.util.Util;")
 }
 
-/** Opt-in GUI overrides and superclass calls; never rename arbitrary render methods. */
 private fun StonecutterBuildExtension.guiMethods() {
     val modern = eval(node.metadata.version, ">=26.1")
     mapOf("render" to "extractRenderState", "renderBackground" to "extractBackground").forEach { (old, new) ->

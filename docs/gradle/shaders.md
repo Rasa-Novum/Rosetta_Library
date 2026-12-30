@@ -1,13 +1,13 @@
 # Shaders
 
-After [plugin setup](README.md), apply the plugin once `deps.minecraft` is available. Set `rosetta.shaders.minecraft` first to override the version.
+Call `rosetta.shaders("shaders.json")` in a [mod or library build](targets.md). For standalone use, set `deps.minecraft` or `rosetta.shaders.minecraft` before applying the plugin.
 
 ```kotlin
 extra["rosetta.shaders.manifest"] = "shaders.json"
 apply(plugin = "net.rasanovum.rosetta.shaders")
 ```
 
-Resolve the manifest and `sourceDirectory` from the repository root. Shader paths start at `sourceDirectory`.
+The manifest and `sourceDirectory` resolve from the repository root.
 
 ```json
 {
@@ -22,8 +22,10 @@ Resolve the manifest and `sourceDirectory` from the repository root. Shader path
 }
 ```
 
-`generateRosettaShaders` writes replacements under `build/generated/rosetta-shaders`. Checked-in shaders stay unchanged.
+`generateRosettaShaders` expands quoted imports under `build/generated/rosetta-shaders`. Use `legacyOnly` for entries targeting versions before 26.1.
 
-- On 26.3+, declare locations for each input and output. The plugin expands relative imports, converts namespaced imports, adds the separate shader objects extension and optionally rewrites `DynamicTransforms`.
-- Set `vertexShader` on a fragment entry to check its input locations and types against a listed vertex shader. Missing or duplicate locations and mismatched stages fail the build.
-- `legacyOnly` entries apply before 26.1. Forge can qualify quoted imports with `rosetta.shaders.legacyNamespace`. Minecraft 1.18.2 expands relative imports directly.
+On 26.3+, Rosetta converts namespaced imports to `#include` and enables separate shader objects.
+
+- Declare unique locations per direction for all inputs and outputs.
+- Set `vertexShader` on a fragment entry to check locations and types against the listed vertex shader.
+- Set `vanillaTransforms` to rewrite the `DynamicTransforms` block.

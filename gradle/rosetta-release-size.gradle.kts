@@ -12,14 +12,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 val loader = project.name.substringAfterLast('-')
-val minecraftVersion = project.name.substringBeforeLast('-')
-val releaseTask = when {
-    loader == "fabric" && minecraftVersion in setOf("1.20.1", "1.21.1") -> "remapJar"
-    loader == "forge" -> "reobfJar"
-    else -> "jar"
-}
-
-tasks.named<AbstractArchiveTask>(releaseTask) {
+tasks.named<AbstractArchiveTask>(extra["rosetta.releaseTask"].toString()) {
     doLast {
         val archive = archiveFile.get().asFile
         val temporary = archive.resolveSibling("${archive.name}.tmp")

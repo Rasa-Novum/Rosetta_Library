@@ -81,7 +81,7 @@ class RosettaShadersPlugin : Plugin<Project> {
         }
         project.tasks.withType(ProcessResources::class.java).configureEach {
             from(generated.flatMap { task -> task.outputDirectory })
-            // Stonecutter can relocate originals. For selected paths, keep only this task's output.
+            // Stonecutter may relocate the original shader.
             eachFile(KeepGeneratedShaders(options.shaders.get(), generated.get().outputDirectory.get().asFile))
         }
     }
@@ -159,7 +159,6 @@ abstract class GenerateRosettaShaders : DefaultTask() {
                 require(input in outputs) { "$fragment: input $input has no matching output in $vertex" }
             }
         }
-        // This directory belongs solely to this task. Remove obsolete generated shaders.
         output.deleteRecursively()
         rendered.forEach { (path, text) ->
             val file = safeFile(output.canonicalFile, path)

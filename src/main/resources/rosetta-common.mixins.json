@@ -2,7 +2,6 @@
   "required": true,
   "minVersion": "0.8",
   "package": "net.rasanovum.rosetta.mixin.common",
-  "refmap": "rosetta.refmap.json",
   "compatibilityLevel": "${mixin_compatibility}",
   "mixins": [
     "CommandBoxMixin",

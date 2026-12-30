@@ -2,7 +2,6 @@ package net.rasanovum.rosetta.gradle
 
 import com.google.gson.*
 
-/** Converts supported vanilla 1.21.1 JSON into each supported pack format. */
 internal class DataCompiler(private val version: String, private val loader: String) {
     private val legacy = version in setOf("1.18.2", "1.19.2", "1.20.1")
     private val modern = version.startsWith("26.")

@@ -2,7 +2,7 @@ package net.rasanovum.rosetta.gradle
 
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-/** Resolves explicitly supplied jars without changing their module coordinates. */
+
 class RosettaLocalDependenciesPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         if (!project.providers.gradleProperty("localDependencies").map(String::toBoolean).getOrElse(true)) return
@@ -28,7 +28,6 @@ class RosettaLocalDependenciesPlugin : Plugin<Project> {
             }
             content { modules.forEach { (group, module) -> includeModule(group, module) } }
         }
-        // Exclude only discovered overrides, including from repositories added later.
         project.repositories.configureEach {
             if (this != local) content {
                 modules.forEach { (group, module) -> excludeModule(group, module) }

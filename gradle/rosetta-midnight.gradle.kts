@@ -18,8 +18,7 @@ dependencies {
     add(if (loader == "fabric") "include" else "jarJar", midnight)
 }
 
-// Expose the exact bundled binary to consumers without requiring another repository
-// or letting their compile/runtime classpaths resolve an unpatched upstream copy.
+// Publish Config's bundled binary so consumers compile against the same MidnightLib.
 val publishedMidnight = configurations.detachedConfiguration(dependencies.create(midnight)).apply {
     isTransitive = false
 }

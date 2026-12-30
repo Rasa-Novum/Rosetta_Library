@@ -1,12 +1,6 @@
 # Datapack JSON
 
-Author recipes, advancements and tags in Minecraft 1.21.1 JSON. Apply the [data plugin](README.md) to each target.
-
-```kotlin
-plugins { id("net.rasanovum.rosetta.data") }
-```
-
-`processResources` runs `generateRosettaData` and includes `build/generated/rosetta-data`. Duplicate output paths, invalid JSON and unsupported fields fail the build.
+Apply `net.rasanovum.rosetta.data` per target. Author Minecraft 1.21.1 JSON. `processResources` runs `generateRosettaData` and includes `build/generated/rosetta-data`. Duplicate paths, invalid JSON and unsupported fields fail the build.
 
 | `rosettaData` option | Gradle property | Default |
 | --- | --- | --- |
@@ -29,7 +23,7 @@ Ingredients take `{"item":"minecraft:stone"}`, `{"tag":"minecraft:planks"}` or a
 
 ## Target overrides
 
-Add `$rosetta` to a recipe, advancement or tag. A selector names a supported version or an exact version and loader.
+Select a version or a version-loader pair in `$rosetta`.
 
 ```json
 {
@@ -48,22 +42,11 @@ Add `$rosetta` to a recipe, advancement or tag. A selector names a supported ver
 ```
 
 - `exclude` skips matching targets.
-- `overrides` merges version changes first, then loader changes. Null deletes a field. Arrays replace arrays.
-- `native` supplies a complete target body for custom serializers, components, NBT or unsupported triggers. Loader-specific bodies take precedence. Rosetta maps paths but skips schema conversion and validation.
+- `overrides` merges version changes before loader changes. Null deletes fields. Arrays replace existing arrays.
+- `native` replaces the entire body, bypassing schema conversion and validation. Loader-specific bodies take precedence. Path mapping still applies.
 
 ## Pack metadata
 
-Rosetta generates `pack.mcmeta` from `pack.json`. Include a `description` and choose `combined` (default), `data` or `resources` for `kind`.
+`pack.json` generates `pack.mcmeta`. Supply `description` and an optional `kind` of `combined` (default), `data` or `resources`. [PackMetadata.kt](../../rosetta-gradle/src/main/kotlin/net/rasanovum/rosetta/gradle/PackMetadata.kt) defines formats by version.
 
-| Minecraft | Data | Resources |
-| --- | --- | --- |
-| 1.18.2 | 9 | 8 |
-| 1.19.2 | 10 | 9 |
-| 1.20.1 | 15 | 15 |
-| 1.21.1 | 48 | 34 |
-| 26.1 | 101.1 | 84.0 |
-| 26.2 | 107.1 | 88.0 |
-| 26.3 | 121.0 | 97.1 |
-| 26.4 | 129.0 | 104.0 |
-
-For resource-only jars, apply `net.rasanovum.rosetta.pack-metadata` to a `<minecraft>-<loader>` project. Expand `project.extra["rosetta.packFormatFields"]` into the `pack` object of your `pack.mcmeta` template.
+[Library builds](targets.md#libraries) expand `${pack_format_fields}` inside the `pack` object of a resource-only `pack.mcmeta`. For standalone builds, apply `net.rasanovum.rosetta.pack-metadata` to `<minecraft>-<loader>` and expand `project.extra["rosetta.packFormatFields"]` there.

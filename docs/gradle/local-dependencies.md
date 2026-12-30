@@ -1,17 +1,13 @@
 # Local dependencies
 
-After [plugin setup](README.md), apply the plugin to each target before dependency resolution.
+Apply `net.rasanovum.rosetta.local-dependencies` before dependency resolution. Keep existing coordinates and place overrides in `libs/local/<target>/<group>/<artifact>.jar`.
 
-```kotlin
-plugins { id("net.rasanovum.rosetta.local-dependencies") }
-```
-
-Keep your Maven coordinates and remapping or bundling declarations. Put each override at `libs/local/<target>/<group>/<artifact>.jar`. For core, use `libs/local/<target>/net.rasanovum.rosetta/rosetta-<target>.jar`.
+For `com.example:tools:1.0`, use `libs/local/1.20.1-forge/com.example/tools.jar` on Forge 1.20.1.
 
 | Gradle property | Default |
 | --- | --- |
-| `localDependencies` | `true`. Pass `-PlocalDependencies=false` to disable overrides. |
+| `localDependencies` | `true` |
 | `localDependenciesDir` | `libs/local` under the repository root |
-| `localDependenciesTarget` | Gradle project name |
+| `localDependenciesTarget` | Project name |
 
-Only matching modules use local jars. Use repository `content` filters for these modules because `exclusiveContent` can block the local repository.
+`exclusiveContent` can block overrides. For [Rosetta builds](targets.md), use `rosetta.maven=local` to resolve Rosetta itself from [local Maven](../building.md).

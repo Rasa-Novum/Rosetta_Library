@@ -1,23 +1,13 @@
 # Building Rosetta
 
-Run the wrapper from the repository root with [JDK 25](../gradle/gradle-daemon-jvm.properties).
-
-```powershell
-.\gradlew.bat buildAllArtifacts
-```
-
-For one [target](../versions/), use `:<target>:build` for core or `:<module>:<target>:build` for an optional module. Substitute `test` for `build` to run tests.
+Run `./gradlew buildAllArtifacts` from the repository root with [JDK 25](../gradle/gradle-daemon-jvm.properties). For a [single target](../versions/), use `:1.20.1-forge:build` or `:config:1.20.1-forge:build`. Substitute `test` for `build` to run tests.
 
 | Task | Output |
 | --- | --- |
-| `buildReleaseArtifacts` | Core jars in `build/release` |
-| `buildConfigArtifacts` | `build/release-config` |
-| `buildNetworkingArtifacts` | `build/release-networking` |
-| `buildAttachmentsArtifacts` | `build/release-attachments` |
-| `buildResourcesArtifacts` | `build/release-resources` |
-| `buildResourcesSyncArtifacts` | `build/release-resources-sync` |
-| `publishMavenArtifacts` | Runtime jars, sources and POMs in `build/maven-repository` |
-| `-p rosetta-gradle build` | [Gradle plugins](gradle/README.md) |
+| `buildReleaseArtifacts` | Core JARs in `build/release` |
+| `build<Module>Artifacts` | `build/release-<module>`, e.g. `buildResourcesSyncArtifacts` writes to `build/release-resources-sync` |
+| `publishMavenArtifacts` | JARs, sources and POMs in `build/maven-repository` |
+| `-p rosetta-gradle build` | [Plugin build and tests](gradle/README.md) |
 | `-p rosetta-gradle publish` | `rosetta-gradle/build/maven-repository` |
 
-[Shared settings](../gradle/rosetta-common.gradle.kts) load root properties, `versions/<target>/gradle.properties`, module properties and per-target module overrides in that order. [Publication settings](../gradle/rosetta-publishing.gradle.kts) define the Maven coordinates and dependencies.
+[Property precedence](../gradle/rosetta-common.gradle.kts) · [Maven dependencies](../gradle/rosetta-module.gradle.kts) · [Release checks](gradle/release.md)
